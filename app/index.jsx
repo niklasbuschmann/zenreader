@@ -44,14 +44,17 @@ const actions = {
 api.load().then(updated => {
   setState(updated);
   actions.fetch().then(articles => {
-    setState({loading: false, read: Object.fromEntries(articles.flat().filter(article => state.read[article.id]).map(article => [article.id, 1]))});
+    if (!api.rss2json)
+      setState('read', Object.fromEntries(articles.flat().filter(article => state.read[article.id]).map(article => [article.id, 1])));
+    setState({loading: false});
     setInterval(actions.fetch, 60000 * state.settings.frequency);
   });
 }).catch(error => {
   setState({error, configuring: 'Login'});
 });
-window.onunload = () => {
-  localStorage.setItem('state', state.settings.cache ? JSON.stringify(state) : '');
+window.onpagehide = () => {
+  if (api.rss2json) api.save('articles', state.settings.cache ? state.articles : {}).catch(actions.throwerror);
+  else localStorage.setItem('state', state.settings.cache ? JSON.stringify(state) : '');
 };
 
 createEffect(() => document.body.style.colorScheme = state.settings.dark ? 'dark' : 'light');

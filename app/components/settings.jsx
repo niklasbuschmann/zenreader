@@ -2,10 +2,11 @@ import Login from './settings_login.jsx';
 import General from './settings_general.jsx';
 import Feeds from './settings_feeds.jsx';
 import About from './settings_about.jsx';
+import api from '../api.jsx';
 
 const nuke = () => {
-  window.onunload = null;
-  window.localStorage.clear();
+  window.onpagehide = null;
+  window.localStorage.removeItem('state');
   window.localStorage.setItem('user', JSON.stringify({name: '', password: ''}));
   window.location.assign('');
 };
@@ -20,7 +21,7 @@ const Settings = props =>
           <button classList={{'blue selected': props.configuring === 'Feeds' }} onClick={() => props.configure('Feeds')}><span className="icon fa fa-rss" />Feeds</button>
           <button classList={{'blue selected': props.configuring === 'About' }} onClick={() => props.configure('About')}><span className="icon fa fa-terminal" />About</button>
         </nav>
-        <button className="red" style="color: inherit" onClick={nuke}><span className="fa fa-power-off icon" />Logout</button>
+        <Show when={!api.rss2json}><button className="red" style="color: inherit" onClick={nuke}><span className="fa fa-power-off icon" />Logout</button></Show>
       </aside>
       <main className="spread" style="position: relative">
         <Show when={props.configuring === 'Login'}><Login error={props.error} /></Show>

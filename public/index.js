@@ -33,7 +33,7 @@ function createRoot(fn, detachedOwner) {
       context: current ? current.context : null,
       owner: current
     },
-    updateFn = unowned ? fn : () => fn(() => untrack(() => cleanNode(root)));
+    updateFn = unowned ? fn : () => fn(createDisposer(root));
   Owner = root;
   Listener = null;
   try {
@@ -42,6 +42,9 @@ function createRoot(fn, detachedOwner) {
     Listener = listener;
     Owner = owner;
   }
+}
+function createDisposer(root) {
+  return () => untrack(() => cleanNode(root));
 }
 function createSignal(value, options) {
   options = options ? Object.assign({}, signalOptions, options) : signalOptions;
@@ -99,6 +102,16 @@ function onCleanup(fn) {
 function getListener() {
   return Listener;
 }
+function repairObserverSlots(source) {
+  source.observerSlots = source.observers.map((observer, slot) => {
+    const sources = observer.sources;
+    if (!sources) return -1;
+    for (let i = sources.length - 1; i >= 0; i--) {
+      if (sources[i] === source && observer.sourceSlots && observer.sourceSlots[i] === slot) return i;
+    }
+    return sources.lastIndexOf(source);
+  });
+}
 function readSignal() {
   if (this.sources && (this.state)) {
     if ((this.state) === STALE) updateComputation(this);else {
@@ -109,20 +122,28 @@ function readSignal() {
     }
   }
   if (Listener) {
-    const sSlot = this.observers ? this.observers.length : 0;
-    if (!Listener.sources) {
-      Listener.sources = [this];
-      Listener.sourceSlots = [sSlot];
-    } else {
-      Listener.sources.push(this);
-      Listener.sourceSlots.push(sSlot);
-    }
-    if (!this.observers) {
-      this.observers = [Listener];
-      this.observerSlots = [Listener.sources.length - 1];
-    } else {
-      this.observers.push(Listener);
-      this.observerSlots.push(Listener.sources.length - 1);
+    const observers = this.observers;
+    if (!observers || observers[observers.length - 1] !== Listener) {
+      const sSlot = observers ? observers.length : 0;
+      if (!Listener.sources) {
+        const sources = [this];
+        const sourceSlots = [sSlot];
+        Listener.sources = sources;
+        Listener.sourceSlots = sourceSlots;
+      } else {
+        Listener.sources.push(this);
+        Listener.sourceSlots.push(sSlot);
+      }
+      if (!observers) {
+        const newObservers = [Listener];
+        const newObserverSlots = [Listener.sources.length - 1];
+        this.observers = newObservers;
+        this.observerSlots = newObserverSlots;
+      } else {
+        if (!this.observerSlots || this.observerSlots.length !== observers.length) repairObserverSlots(this);
+        observers.push(Listener);
+        this.observerSlots.push(Listener.sources.length - 1);
+      }
     }
   }
   return this.value;
@@ -155,7 +176,7 @@ function writeSignal(node, value, isComp) {
 }
 function updateComputation(node) {
   if (!node.fn) return;
-  cleanNode(node);
+  cleanNode(node, true);
   const time = ExecCount;
   runComputation(node, node.value, time);
 }
@@ -170,7 +191,7 @@ function runComputation(node, value, time) {
     if (node.pure) {
       {
         node.state = STALE;
-        node.owned && node.owned.forEach(cleanNode);
+        node.owned && node.owned.forEach(n => cleanNode(n));
         node.owned = null;
       }
     }
@@ -288,7 +309,7 @@ function markDownstream(node) {
     }
   }
 }
-function cleanNode(node) {
+function cleanNode(node, recompute) {
   let i;
   if (node.sources) {
     while (node.sources.length) {
@@ -296,6 +317,7 @@ function cleanNode(node) {
         index = node.sourceSlots.pop(),
         obs = source.observers;
       if (obs && obs.length) {
+        if (!source.observerSlots || source.observerSlots.length !== obs.length) repairObserverSlots(source);
         const n = obs.pop(),
           s = source.observerSlots.pop();
         if (index < obs.length) {
@@ -304,6 +326,7 @@ function cleanNode(node) {
           source.observerSlots[index] = s;
         }
       }
+      if (!recompute && (!obs || !obs.length) && Transition) ;
     }
   }
   if (node.tOwned) {
@@ -743,24 +766,28 @@ function eventHandler(e) {
       return node || document;
     }
   });
-  if (e.composedPath) {
-    const path = e.composedPath();
-    retarget(path[0]);
-    for (let i = 0; i < path.length - 2; i++) {
-      node = path[i];
-      if (!handleNode()) break;
-      if (node._$host) {
-        node = node._$host;
-        walkUpTree();
-        break;
-      }
-      if (node.parentNode === oriCurrentTarget) {
-        break;
+  try {
+    if (e.composedPath) {
+      const path = e.composedPath();
+      retarget(path[0]);
+      for (let i = 0; i < path.length - 2; i++) {
+        node = path[i];
+        if (!handleNode()) break;
+        if (node._$host) {
+          node = node._$host;
+          walkUpTree();
+          break;
+        }
+        if (node.parentNode === oriCurrentTarget) {
+          break;
+        }
       }
     }
+    else walkUpTree();
+    retarget(oriTarget);
+  } finally {
+    e = node = null;
   }
-  else walkUpTree();
-  retarget(oriTarget);
 }
 function insertExpression(parent, value, current, marker, unwrapArray) {
   while (typeof current === "function") current = current();
@@ -879,11 +906,20 @@ function wrap$1(value) {
     });
     if (!Array.isArray(value)) {
       const keys = Object.keys(value),
-        desc = Object.getOwnPropertyDescriptors(value);
+        desc = Object.getOwnPropertyDescriptors(value),
+        proto = Object.getPrototypeOf(value);
+      const isClass = proto !== null && value !== null && typeof value === "object" && !Array.isArray(value) && proto !== Object.prototype;
+      if (isClass) {
+        const descriptors = Object.getOwnPropertyDescriptors(proto);
+        keys.push(...Object.keys(descriptors));
+        Object.assign(desc, descriptors);
+      }
       for (let i = 0, l = keys.length; i < l; i++) {
         const prop = keys[i];
+        if (isClass && prop === "constructor") continue;
         if (desc[prop].get) {
           Object.defineProperty(value, prop, {
+            configurable: true,
             enumerable: desc[prop].enumerable,
             get: desc[prop].get.bind(p)
           });
@@ -965,7 +1001,7 @@ const proxyTraps$1 = {
     if (property === $NODE || property === $HAS || property === "__proto__") return value;
     if (!tracked) {
       const desc = Object.getOwnPropertyDescriptor(target, property);
-      if (getListener() && (typeof value !== "function" || target.hasOwnProperty(property)) && !(desc && desc.get)) value = getNode(nodes, property, value)();
+      if (getListener() && (typeof value !== "function" || Object.prototype.hasOwnProperty.call(target, property)) && !(desc && desc.get)) value = getNode(nodes, property, value)();
     }
     return isWrappable(value) ? wrap$1(value) : value;
   },
@@ -984,6 +1020,9 @@ const proxyTraps$1 = {
   getOwnPropertyDescriptor: proxyDescriptor$1
 };
 function setProperty(state, property, value, deleting = false) {
+  if (property === "__proto__") {
+    return;
+  }
   if (!deleting && state[property] === value) return;
   const prev = state[property],
     len = state.length;
@@ -1007,8 +1046,12 @@ function mergeStoreNode(state, value) {
   const keys = Object.keys(value);
   for (let i = 0; i < keys.length; i += 1) {
     const key = keys[i];
+    if (isUnsafeKey$1(key)) continue;
     setProperty(state, key, value[key]);
   }
+}
+function isUnsafeKey$1(property) {
+  return property === "__proto__" || property === "constructor" || property === "prototype";
 }
 function updateArray(current, next) {
   if (typeof next === "function") next = next(current);
@@ -1031,6 +1074,9 @@ function updatePath(current, path, traversed = []) {
     part = path.shift();
     const partType = typeof part,
       isArray = Array.isArray(current);
+    if (partType === "string" && (part === "__proto__" || path.length > 1 && isUnsafeKey$1(part))) {
+      return;
+    }
     if (Array.isArray(part)) {
       for (let i = 0; i < part.length; i++) {
         updatePath(current, [part[i]].concat(path), traversed);
@@ -1081,6 +1127,41 @@ function createStore(...[store, options]) {
   return [wrappedStore, setStore];
 }
 
+(function(){function r(e,n,t){function o(i,f){if(!n[i]){if(!e[i]){var c="function"==typeof require&&require;if(!f&&c)return c(i,true);if(u)return u(i,true);var a=new Error("Cannot find module '"+i+"'");throw a.code="MODULE_NOT_FOUND",a}var p=n[i]={exports:{}};e[i][0].call(p.exports,function(r){var n=e[i][1][r];return o(n||r)},p,p.exports,r,e,n,t);}return n[i].exports}for(var u="function"==typeof require&&require,i=0;i<t.length;i++)o(t[i]);return o}return r})()({1:[function(require,module,exports){var FilterCSS=require("cssfilter").FilterCSS;var getDefaultCSSWhiteList=require("cssfilter").getDefaultWhiteList;var _=require("./util");function getDefaultWhiteList(){return {a:["target","href","title"],abbr:["title"],address:[],area:["shape","coords","href","alt"],article:[],aside:[],audio:["autoplay","controls","crossorigin","loop","muted","preload","src"],b:[],bdi:["dir"],bdo:["dir"],big:[],blockquote:["cite"],br:[],caption:[],center:[],cite:[],code:[],col:["align","valign","span","width"],colgroup:["align","valign","span","width"],dd:[],del:["datetime"],details:["open"],div:[],dl:[],dt:[],em:[],figcaption:[],figure:[],font:["color","size","face"],footer:[],h1:[],h2:[],h3:[],h4:[],h5:[],h6:[],header:[],hr:[],i:[],img:["src","alt","title","width","height","loading"],ins:["datetime"],kbd:[],li:[],mark:[],nav:[],ol:[],p:[],pre:[],s:[],section:[],small:[],span:[],sub:[],summary:[],sup:[],strong:[],strike:[],table:["width","border","align","valign"],tbody:["align","valign"],td:["width","rowspan","colspan","align","valign"],tfoot:["align","valign"],th:["width","rowspan","colspan","align","valign"],thead:["align","valign"],tr:["rowspan","align","valign"],tt:[],u:[],ul:[],video:["autoplay","controls","crossorigin","loop","muted","playsinline","poster","preload","src","height","width"]}}var defaultCSSFilter=new FilterCSS;function onTag(tag,html,options){}function onIgnoreTag(tag,html,options){}function onTagAttr(tag,name,value){}function onIgnoreTagAttr(tag,name,value){}function escapeHtml(html){return html.replace(REGEXP_LT,"&lt;").replace(REGEXP_GT,"&gt;")}function safeAttrValue(tag,name,value,cssFilter){value=friendlyAttrValue(value);if(name==="href"||name==="src"){value=_.trim(value);if(value==="#")return "#";if(!(value.substr(0,7)==="http://"||value.substr(0,8)==="https://"||value.substr(0,7)==="mailto:"||value.substr(0,4)==="tel:"||value.substr(0,11)==="data:image/"||value.substr(0,6)==="ftp://"||value.substr(0,2)==="./"||value.substr(0,3)==="../"||value[0]==="#"||value[0]==="/")){return ""}}else if(name==="action"||name==="formaction"){value=_.trim(value);if(!/^https?:\/\//i.test(value)&&/^[^/?#]*:/.test(value)){return ""}}else if(name==="background"){REGEXP_DEFAULT_ON_TAG_ATTR_4.lastIndex=0;if(REGEXP_DEFAULT_ON_TAG_ATTR_4.test(value)){return ""}}else if(name==="style"){REGEXP_DEFAULT_ON_TAG_ATTR_7.lastIndex=0;if(REGEXP_DEFAULT_ON_TAG_ATTR_7.test(value)){return ""}REGEXP_DEFAULT_ON_TAG_ATTR_8.lastIndex=0;if(REGEXP_DEFAULT_ON_TAG_ATTR_8.test(value)){REGEXP_DEFAULT_ON_TAG_ATTR_4.lastIndex=0;if(REGEXP_DEFAULT_ON_TAG_ATTR_4.test(value)){return ""}}if(cssFilter!==false){cssFilter=cssFilter||defaultCSSFilter;value=cssFilter.process(value);}}value=escapeAttrValue(value);return value}var REGEXP_LT=/</g;var REGEXP_GT=/>/g;var REGEXP_QUOTE=/"/g;var REGEXP_QUOTE_2=/&quot;/g;var REGEXP_ATTR_VALUE_1=/&#([a-zA-Z0-9]*);?/gim;var REGEXP_ATTR_VALUE_COLON=/&colon;?/gim;var REGEXP_ATTR_VALUE_NEWLINE=/&newline;?/gim;var REGEXP_DEFAULT_ON_TAG_ATTR_4=/((j\s*a\s*v\s*a|v\s*b|l\s*i\s*v\s*e)\s*s\s*c\s*r\s*i\s*p\s*t\s*|m\s*o\s*c\s*h\s*a):/gi;var REGEXP_DEFAULT_ON_TAG_ATTR_7=/e\s*x\s*p\s*r\s*e\s*s\s*s\s*i\s*o\s*n\s*\(.*/gi;var REGEXP_DEFAULT_ON_TAG_ATTR_8=/u\s*r\s*l\s*\(.*/gi;function escapeQuote(str){return str.replace(REGEXP_QUOTE,"&quot;")}function unescapeQuote(str){return str.replace(REGEXP_QUOTE_2,'"')}function escapeHtmlEntities(str){return str.replace(REGEXP_ATTR_VALUE_1,function replaceUnicode(str,code){return code[0]==="x"||code[0]==="X"?String.fromCharCode(parseInt(code.substr(1),16)):String.fromCharCode(parseInt(code,10))})}function escapeDangerHtml5Entities(str){return str.replace(REGEXP_ATTR_VALUE_COLON,":").replace(REGEXP_ATTR_VALUE_NEWLINE," ")}function clearNonPrintableCharacter(str){var str2="";for(var i=0,len=str.length;i<len;i++){str2+=str.charCodeAt(i)<32?" ":str.charAt(i);}return _.trim(str2)}function friendlyAttrValue(str){str=unescapeQuote(str);str=escapeHtmlEntities(str);str=escapeDangerHtml5Entities(str);str=clearNonPrintableCharacter(str);return str}function escapeAttrValue(str){str=escapeQuote(str);str=escapeHtml(str);return str}function onIgnoreTagStripAll(){return ""}function StripTagBody(tags,next){if(typeof next!=="function"){next=function(){};}var isRemoveAllTag=!Array.isArray(tags);function isRemoveTag(tag){if(isRemoveAllTag)return true;return _.indexOf(tags,tag)!==-1}var removeList=[];var posStart=false;return {onIgnoreTag:function(tag,html,options){if(isRemoveTag(tag)){if(options.isClosing){var ret="[/removed]";var end=options.position+ret.length;removeList.push([posStart!==false?posStart:options.position,end]);posStart=false;return ret}else {if(!posStart){posStart=options.position;}return "[removed]"}}else {return next(tag,html,options)}},remove:function(html){var rethtml="";var lastPos=0;_.forEach(removeList,function(pos){rethtml+=html.slice(lastPos,pos[0]);lastPos=pos[1];});rethtml+=html.slice(lastPos);return rethtml}}}function stripCommentTag(html){var retHtml="";var lastPos=0;while(lastPos<html.length){var i=html.indexOf("\x3c!--",lastPos);if(i===-1){retHtml+=html.slice(lastPos);break}retHtml+=html.slice(lastPos,i);var j=html.indexOf("--\x3e",i);if(j===-1){break}lastPos=j+3;}return retHtml}function stripBlankChar(html){var chars=html.split("");chars=chars.filter(function(char){var c=char.charCodeAt(0);if(c===127)return false;if(c<=31){if(c===10||c===13)return true;return false}return true});return chars.join("")}exports.whiteList=getDefaultWhiteList();exports.getDefaultWhiteList=getDefaultWhiteList;exports.onTag=onTag;exports.onIgnoreTag=onIgnoreTag;exports.onTagAttr=onTagAttr;exports.onIgnoreTagAttr=onIgnoreTagAttr;exports.safeAttrValue=safeAttrValue;exports.escapeHtml=escapeHtml;exports.escapeQuote=escapeQuote;exports.unescapeQuote=unescapeQuote;exports.escapeHtmlEntities=escapeHtmlEntities;exports.escapeDangerHtml5Entities=escapeDangerHtml5Entities;exports.clearNonPrintableCharacter=clearNonPrintableCharacter;exports.friendlyAttrValue=friendlyAttrValue;exports.escapeAttrValue=escapeAttrValue;exports.onIgnoreTagStripAll=onIgnoreTagStripAll;exports.StripTagBody=StripTagBody;exports.stripCommentTag=stripCommentTag;exports.stripBlankChar=stripBlankChar;exports.attributeWrapSign='"';exports.cssFilter=defaultCSSFilter;exports.getDefaultCSSWhiteList=getDefaultCSSWhiteList;},{"./util":4,cssfilter:8}],2:[function(require,module,exports){var DEFAULT=require("./default");var parser=require("./parser");var FilterXSS=require("./xss");function filterXSS(html,options){var xss=new FilterXSS(options);return xss.process(html)}function filterXSSWithResult(html,options){var removed=[];var opts={};if(options){for(var key in options){if(Object.prototype.hasOwnProperty.call(options,key)){opts[key]=options[key];}}}var originalOnIgnoreTag=opts.onIgnoreTag;var originalOnIgnoreTagAttr=opts.onIgnoreTagAttr;opts.onIgnoreTag=function(tag,tagHtml,tagOptions){removed.push({type:"tag",tag:tag,html:tagHtml,isClosing:!!(tagOptions&&tagOptions.isClosing)});if(originalOnIgnoreTag){return originalOnIgnoreTag(tag,tagHtml,tagOptions)}};opts.onIgnoreTagAttr=function(tag,name,value,isWhiteAttr){removed.push({type:"attr",tag:tag,attr:name,value:value});if(originalOnIgnoreTagAttr){return originalOnIgnoreTagAttr(tag,name,value,isWhiteAttr)}};var cleanHtml=filterXSS(html,opts);return {html:cleanHtml,removed:removed}}exports=module.exports=filterXSS;exports.filterXSS=filterXSS;exports.filterXSSWithResult=filterXSSWithResult;exports.FilterXSS=FilterXSS;(function(){for(var i in DEFAULT){if(Object.prototype.hasOwnProperty.call(DEFAULT,i)){exports[i]=DEFAULT[i];}}for(var j in parser){if(Object.prototype.hasOwnProperty.call(parser,j)){exports[j]=parser[j];}}})();if(typeof window!=="undefined"){window.filterXSS=module.exports;}function isWorkerEnv(){return typeof self!=="undefined"&&typeof DedicatedWorkerGlobalScope!=="undefined"&&self instanceof DedicatedWorkerGlobalScope}if(isWorkerEnv()){self.filterXSS=module.exports;}},{"./default":1,"./parser":3,"./xss":5}],3:[function(require,module,exports){var _=require("./util");function getTagName(html){var i=_.spaceIndex(html);var tagName;if(i===-1){tagName=html.slice(1,-1);}else {tagName=html.slice(1,i+1);}tagName=_.trim(tagName).toLowerCase();if(tagName.slice(0,1)==="/")tagName=tagName.slice(1);if(tagName.slice(-1)==="/")tagName=tagName.slice(0,-1);return tagName}function isClosing(html){return html.slice(0,2)==="</"}function parseTag(html,onTag,escapeHtml){var rethtml="";var lastPos=0;var tagStart=false;var quoteStart=false;var currentPos=0;var len=html.length;var currentTagName="";var currentHtml="";chariterator:for(currentPos=0;currentPos<len;currentPos++){var c=html.charAt(currentPos);if(tagStart===false){if(c==="<"){tagStart=currentPos;continue}}else {if(quoteStart===false){if(c==="<"){rethtml+=escapeHtml(html.slice(lastPos,currentPos));tagStart=currentPos;lastPos=currentPos;continue}if(c===">"||currentPos===len-1){rethtml+=escapeHtml(html.slice(lastPos,tagStart));currentHtml=html.slice(tagStart,currentPos+1);currentTagName=getTagName(currentHtml);rethtml+=onTag(tagStart,rethtml.length,currentTagName,currentHtml,isClosing(currentHtml));lastPos=currentPos+1;tagStart=false;continue}if(c==='"'||c==="'"){var i=1;var ic=html.charAt(currentPos-i);while(ic.trim()===""||ic==="="){if(ic==="="){quoteStart=c;continue chariterator}ic=html.charAt(currentPos-++i);}}}else {if(c===quoteStart){quoteStart=false;continue}}}}if(lastPos<len){rethtml+=escapeHtml(html.substr(lastPos));}return rethtml}var REGEXP_ILLEGAL_ATTR_NAME=/[^a-zA-Z0-9\\_:.-]/gim;function parseAttr(html,onAttr){var lastPos=0;var lastMarkPos=0;var retAttrs=[];var tmpName=false;var len=html.length;function addAttr(name,value){name=_.trim(name);name=name.replace(REGEXP_ILLEGAL_ATTR_NAME,"").toLowerCase();if(name.length<1)return;var ret=onAttr(name,value||"");if(ret)retAttrs.push(ret);}for(var i=0;i<len;i++){var c=html.charAt(i);var v,j;if(tmpName===false&&c==="="){tmpName=html.slice(lastPos,i);lastPos=i+1;lastMarkPos=html.charAt(lastPos)==='"'||html.charAt(lastPos)==="'"?lastPos:findNextQuotationMark(html,i+1);continue}if(tmpName!==false){if(i===lastMarkPos){j=html.indexOf(c,i+1);if(j===-1){break}else {v=_.trim(html.slice(lastMarkPos+1,j));addAttr(tmpName,v);tmpName=false;i=j;lastPos=i+1;continue}}}if(/\s|\n|\t/.test(c)){html=html.replace(/\s|\n|\t/g," ");if(tmpName===false){j=findNextEqual(html,i);if(j===-1){v=_.trim(html.slice(lastPos,i));addAttr(v);tmpName=false;lastPos=i+1;continue}else {i=j-1;continue}}else {j=findBeforeEqual(html,i-1);if(j===-1){v=_.trim(html.slice(lastPos,i));v=stripQuoteWrap(v);addAttr(tmpName,v);tmpName=false;lastPos=i+1;continue}else {continue}}}}if(lastPos<html.length){if(tmpName===false){addAttr(html.slice(lastPos));}else {addAttr(tmpName,stripQuoteWrap(_.trim(html.slice(lastPos))));}}return _.trim(retAttrs.join(" "))}function findNextEqual(str,i){for(;i<str.length;i++){var c=str[i];if(c===" ")continue;if(c==="=")return i;return  -1}}function findNextQuotationMark(str,i){for(;i<str.length;i++){var c=str[i];if(c===" ")continue;if(c==="'"||c==='"')return i;return  -1}}function findBeforeEqual(str,i){for(;i>0;i--){var c=str[i];if(c===" ")continue;if(c==="=")return i;return  -1}}function isQuoteWrapString(text){if(text[0]==='"'&&text[text.length-1]==='"'||text[0]==="'"&&text[text.length-1]==="'"){return true}else {return false}}function stripQuoteWrap(text){if(isQuoteWrapString(text)){return text.substr(1,text.length-2)}else {return text}}exports.parseTag=parseTag;exports.parseAttr=parseAttr;},{"./util":4}],4:[function(require,module,exports){module.exports={indexOf:function(arr,item){var i,j;if(Array.prototype.indexOf){return arr.indexOf(item)}for(i=0,j=arr.length;i<j;i++){if(arr[i]===item){return i}}return  -1},forEach:function(arr,fn,scope){var i,j;if(Array.prototype.forEach){return arr.forEach(fn,scope)}for(i=0,j=arr.length;i<j;i++){fn.call(scope,arr[i],i,arr);}},trim:function(str){if(String.prototype.trim){return str.trim()}return str.replace(/(^\s*)|(\s*$)/g,"")},spaceIndex:function(str){var reg=/\s|\n|\t/;var match=reg.exec(str);return match?match.index:-1}};},{}],5:[function(require,module,exports){var FilterCSS=require("cssfilter").FilterCSS;var DEFAULT=require("./default");var parser=require("./parser");var parseTag=parser.parseTag;var parseAttr=parser.parseAttr;var _=require("./util");function isNull(obj){return obj===undefined||obj===null}function getAttrs(html){var i=_.spaceIndex(html);if(i===-1){return {html:"",closing:html[html.length-2]==="/"}}html=_.trim(html.slice(i+1,-1));var isClosing=html[html.length-1]==="/";if(isClosing)html=_.trim(html.slice(0,-1));return {html:html,closing:isClosing}}function shallowCopyObject(obj){var ret={};for(var i in obj){if(Object.prototype.hasOwnProperty.call(obj,i)){ret[i]=obj[i];}}return ret}function keysToLowerCase(obj){var ret={};for(var i in obj){if(Object.prototype.hasOwnProperty.call(obj,i)){if(Array.isArray(obj[i])){ret[i.toLowerCase()]=obj[i].map(function(item){return item.toLowerCase()});}else {ret[i.toLowerCase()]=obj[i];}}}return ret}function ownFunction(options,key,fallback){if(Object.prototype.hasOwnProperty.call(options,key)&&typeof options[key]==="function"){return options[key]}return fallback}function ownProvided(options,key){if(!Object.prototype.hasOwnProperty.call(options,key)){return}if(options[key]===undefined||options[key]===null){return}return options[key]}function FilterXSS(options){options=shallowCopyObject(options||{});if(Object.prototype.hasOwnProperty.call(options,"stripIgnoreTag")&&options.stripIgnoreTag){if(Object.prototype.hasOwnProperty.call(options,"onIgnoreTag")&&options.onIgnoreTag){console.error('Notes: cannot use these two options "stripIgnoreTag" and "onIgnoreTag" at the same time');}options.onIgnoreTag=DEFAULT.onIgnoreTagStripAll;}var wl=ownProvided(options,"whiteList");if(wl===undefined){wl=ownProvided(options,"allowList");}if(wl===undefined){options.whiteList=DEFAULT.whiteList;}else {options.whiteList=keysToLowerCase(wl);}this.attributeWrapSign=Object.prototype.hasOwnProperty.call(options,"singleQuotedAttributeValue")&&options.singleQuotedAttributeValue===true?"'":DEFAULT.attributeWrapSign;options.onTag=ownFunction(options,"onTag",DEFAULT.onTag);options.onTagAttr=ownFunction(options,"onTagAttr",DEFAULT.onTagAttr);options.onIgnoreTag=ownFunction(options,"onIgnoreTag",DEFAULT.onIgnoreTag);options.onIgnoreTagAttr=ownFunction(options,"onIgnoreTagAttr",DEFAULT.onIgnoreTagAttr);options.safeAttrValue=ownFunction(options,"safeAttrValue",DEFAULT.safeAttrValue);options.escapeHtml=ownFunction(options,"escapeHtml",DEFAULT.escapeHtml);this.options=options;if(Object.prototype.hasOwnProperty.call(options,"css")&&options.css===false){this.cssFilter=false;}else {options.css=Object.prototype.hasOwnProperty.call(options,"css")?options.css:{};this.cssFilter=new FilterCSS(options.css);}}FilterXSS.prototype.process=function(html){html=html||"";html=html.toString();if(!html)return "";var me=this;var options=me.options;var whiteList=options.whiteList;var onTag=options.onTag;var onIgnoreTag=options.onIgnoreTag;var onTagAttr=options.onTagAttr;var onIgnoreTagAttr=options.onIgnoreTagAttr;var safeAttrValue=options.safeAttrValue;var escapeHtml=options.escapeHtml;var attributeWrapSign=me.attributeWrapSign;var cssFilter=me.cssFilter;if(options.stripBlankChar){html=DEFAULT.stripBlankChar(html);}if(!options.allowCommentTag){html=DEFAULT.stripCommentTag(html);}var stripIgnoreTagBody=false;if(options.stripIgnoreTagBody){stripIgnoreTagBody=DEFAULT.StripTagBody(options.stripIgnoreTagBody,onIgnoreTag);onIgnoreTag=stripIgnoreTagBody.onIgnoreTag;}var retHtml=parseTag(html,function(sourcePosition,position,tag,html,isClosing){var info={sourcePosition:sourcePosition,position:position,isClosing:isClosing,isWhite:Object.prototype.hasOwnProperty.call(whiteList,tag)};var ret=onTag(tag,html,info);if(!isNull(ret))return ret;if(info.isWhite){if(info.isClosing){return "</"+tag+">"}var attrs=getAttrs(html);var whiteAttrList=whiteList[tag];var attrsHtml=parseAttr(attrs.html,function(name,value){var isWhiteAttr=_.indexOf(whiteAttrList,name)!==-1;var ret=onTagAttr(tag,name,value,isWhiteAttr);if(!isNull(ret))return ret;if(isWhiteAttr){value=safeAttrValue(tag,name,value,cssFilter);if(value){return name+"="+attributeWrapSign+value+attributeWrapSign}else {return name}}else {ret=onIgnoreTagAttr(tag,name,value,isWhiteAttr);if(!isNull(ret))return ret;return}});html="<"+tag;if(attrsHtml)html+=" "+attrsHtml;if(attrs.closing)html+=" /";html+=">";return html}else {ret=onIgnoreTag(tag,html,info);if(!isNull(ret))return ret;return escapeHtml(html)}},escapeHtml);if(stripIgnoreTagBody){retHtml=stripIgnoreTagBody.remove(retHtml);}return retHtml};module.exports=FilterXSS;},{"./default":1,"./parser":3,"./util":4,cssfilter:8}],6:[function(require,module,exports){var DEFAULT=require("./default");var parseStyle=require("./parser");require("./util");function isNull(obj){return obj===undefined||obj===null}function shallowCopyObject(obj){var ret={};for(var i in obj){ret[i]=obj[i];}return ret}function FilterCSS(options){options=shallowCopyObject(options||{});options.whiteList=options.whiteList||DEFAULT.whiteList;options.onAttr=options.onAttr||DEFAULT.onAttr;options.onIgnoreAttr=options.onIgnoreAttr||DEFAULT.onIgnoreAttr;options.safeAttrValue=options.safeAttrValue||DEFAULT.safeAttrValue;this.options=options;}FilterCSS.prototype.process=function(css){css=css||"";css=css.toString();if(!css)return "";var me=this;var options=me.options;var whiteList=options.whiteList;var onAttr=options.onAttr;var onIgnoreAttr=options.onIgnoreAttr;var safeAttrValue=options.safeAttrValue;var retCSS=parseStyle(css,function(sourcePosition,position,name,value,source){var check=whiteList[name];var isWhite=false;if(check===true)isWhite=check;else if(typeof check==="function")isWhite=check(value);else if(check instanceof RegExp)isWhite=check.test(value);if(isWhite!==true)isWhite=false;value=safeAttrValue(name,value);if(!value)return;var opts={position:position,sourcePosition:sourcePosition,source:source,isWhite:isWhite};if(isWhite){var ret=onAttr(name,value,opts);if(isNull(ret)){return name+":"+value}else {return ret}}else {var ret=onIgnoreAttr(name,value,opts);if(!isNull(ret)){return ret}}});return retCSS};module.exports=FilterCSS;},{"./default":7,"./parser":9,"./util":10}],7:[function(require,module,exports){function getDefaultWhiteList(){var whiteList={};whiteList["align-content"]=false;whiteList["align-items"]=false;whiteList["align-self"]=false;whiteList["alignment-adjust"]=false;whiteList["alignment-baseline"]=false;whiteList["all"]=false;whiteList["anchor-point"]=false;whiteList["animation"]=false;whiteList["animation-delay"]=false;whiteList["animation-direction"]=false;whiteList["animation-duration"]=false;whiteList["animation-fill-mode"]=false;whiteList["animation-iteration-count"]=false;whiteList["animation-name"]=false;whiteList["animation-play-state"]=false;whiteList["animation-timing-function"]=false;whiteList["azimuth"]=false;whiteList["backface-visibility"]=false;whiteList["background"]=true;whiteList["background-attachment"]=true;whiteList["background-clip"]=true;whiteList["background-color"]=true;whiteList["background-image"]=true;whiteList["background-origin"]=true;whiteList["background-position"]=true;whiteList["background-repeat"]=true;whiteList["background-size"]=true;whiteList["baseline-shift"]=false;whiteList["binding"]=false;whiteList["bleed"]=false;whiteList["bookmark-label"]=false;whiteList["bookmark-level"]=false;whiteList["bookmark-state"]=false;whiteList["border"]=true;whiteList["border-bottom"]=true;whiteList["border-bottom-color"]=true;whiteList["border-bottom-left-radius"]=true;whiteList["border-bottom-right-radius"]=true;whiteList["border-bottom-style"]=true;whiteList["border-bottom-width"]=true;whiteList["border-collapse"]=true;whiteList["border-color"]=true;whiteList["border-image"]=true;whiteList["border-image-outset"]=true;whiteList["border-image-repeat"]=true;whiteList["border-image-slice"]=true;whiteList["border-image-source"]=true;whiteList["border-image-width"]=true;whiteList["border-left"]=true;whiteList["border-left-color"]=true;whiteList["border-left-style"]=true;whiteList["border-left-width"]=true;whiteList["border-radius"]=true;whiteList["border-right"]=true;whiteList["border-right-color"]=true;whiteList["border-right-style"]=true;whiteList["border-right-width"]=true;whiteList["border-spacing"]=true;whiteList["border-style"]=true;whiteList["border-top"]=true;whiteList["border-top-color"]=true;whiteList["border-top-left-radius"]=true;whiteList["border-top-right-radius"]=true;whiteList["border-top-style"]=true;whiteList["border-top-width"]=true;whiteList["border-width"]=true;whiteList["bottom"]=false;whiteList["box-decoration-break"]=true;whiteList["box-shadow"]=true;whiteList["box-sizing"]=true;whiteList["box-snap"]=true;whiteList["box-suppress"]=true;whiteList["break-after"]=true;whiteList["break-before"]=true;whiteList["break-inside"]=true;whiteList["caption-side"]=false;whiteList["chains"]=false;whiteList["clear"]=true;whiteList["clip"]=false;whiteList["clip-path"]=false;whiteList["clip-rule"]=false;whiteList["color"]=true;whiteList["color-interpolation-filters"]=true;whiteList["column-count"]=false;whiteList["column-fill"]=false;whiteList["column-gap"]=false;whiteList["column-rule"]=false;whiteList["column-rule-color"]=false;whiteList["column-rule-style"]=false;whiteList["column-rule-width"]=false;whiteList["column-span"]=false;whiteList["column-width"]=false;whiteList["columns"]=false;whiteList["contain"]=false;whiteList["content"]=false;whiteList["counter-increment"]=false;whiteList["counter-reset"]=false;whiteList["counter-set"]=false;whiteList["crop"]=false;whiteList["cue"]=false;whiteList["cue-after"]=false;whiteList["cue-before"]=false;whiteList["cursor"]=false;whiteList["direction"]=false;whiteList["display"]=true;whiteList["display-inside"]=true;whiteList["display-list"]=true;whiteList["display-outside"]=true;whiteList["dominant-baseline"]=false;whiteList["elevation"]=false;whiteList["empty-cells"]=false;whiteList["filter"]=false;whiteList["flex"]=false;whiteList["flex-basis"]=false;whiteList["flex-direction"]=false;whiteList["flex-flow"]=false;whiteList["flex-grow"]=false;whiteList["flex-shrink"]=false;whiteList["flex-wrap"]=false;whiteList["float"]=false;whiteList["float-offset"]=false;whiteList["flood-color"]=false;whiteList["flood-opacity"]=false;whiteList["flow-from"]=false;whiteList["flow-into"]=false;whiteList["font"]=true;whiteList["font-family"]=true;whiteList["font-feature-settings"]=true;whiteList["font-kerning"]=true;whiteList["font-language-override"]=true;whiteList["font-size"]=true;whiteList["font-size-adjust"]=true;whiteList["font-stretch"]=true;whiteList["font-style"]=true;whiteList["font-synthesis"]=true;whiteList["font-variant"]=true;whiteList["font-variant-alternates"]=true;whiteList["font-variant-caps"]=true;whiteList["font-variant-east-asian"]=true;whiteList["font-variant-ligatures"]=true;whiteList["font-variant-numeric"]=true;whiteList["font-variant-position"]=true;whiteList["font-weight"]=true;whiteList["grid"]=false;whiteList["grid-area"]=false;whiteList["grid-auto-columns"]=false;whiteList["grid-auto-flow"]=false;whiteList["grid-auto-rows"]=false;whiteList["grid-column"]=false;whiteList["grid-column-end"]=false;whiteList["grid-column-start"]=false;whiteList["grid-row"]=false;whiteList["grid-row-end"]=false;whiteList["grid-row-start"]=false;whiteList["grid-template"]=false;whiteList["grid-template-areas"]=false;whiteList["grid-template-columns"]=false;whiteList["grid-template-rows"]=false;whiteList["hanging-punctuation"]=false;whiteList["height"]=true;whiteList["hyphens"]=false;whiteList["icon"]=false;whiteList["image-orientation"]=false;whiteList["image-resolution"]=false;whiteList["ime-mode"]=false;whiteList["initial-letters"]=false;whiteList["inline-box-align"]=false;whiteList["justify-content"]=false;whiteList["justify-items"]=false;whiteList["justify-self"]=false;whiteList["left"]=false;whiteList["letter-spacing"]=true;whiteList["lighting-color"]=true;whiteList["line-box-contain"]=false;whiteList["line-break"]=false;whiteList["line-grid"]=false;whiteList["line-height"]=false;whiteList["line-snap"]=false;whiteList["line-stacking"]=false;whiteList["line-stacking-ruby"]=false;whiteList["line-stacking-shift"]=false;whiteList["line-stacking-strategy"]=false;whiteList["list-style"]=true;whiteList["list-style-image"]=true;whiteList["list-style-position"]=true;whiteList["list-style-type"]=true;whiteList["margin"]=true;whiteList["margin-bottom"]=true;whiteList["margin-left"]=true;whiteList["margin-right"]=true;whiteList["margin-top"]=true;whiteList["marker-offset"]=false;whiteList["marker-side"]=false;whiteList["marks"]=false;whiteList["mask"]=false;whiteList["mask-box"]=false;whiteList["mask-box-outset"]=false;whiteList["mask-box-repeat"]=false;whiteList["mask-box-slice"]=false;whiteList["mask-box-source"]=false;whiteList["mask-box-width"]=false;whiteList["mask-clip"]=false;whiteList["mask-image"]=false;whiteList["mask-origin"]=false;whiteList["mask-position"]=false;whiteList["mask-repeat"]=false;whiteList["mask-size"]=false;whiteList["mask-source-type"]=false;whiteList["mask-type"]=false;whiteList["max-height"]=true;whiteList["max-lines"]=false;whiteList["max-width"]=true;whiteList["min-height"]=true;whiteList["min-width"]=true;whiteList["move-to"]=false;whiteList["nav-down"]=false;whiteList["nav-index"]=false;whiteList["nav-left"]=false;whiteList["nav-right"]=false;whiteList["nav-up"]=false;whiteList["object-fit"]=false;whiteList["object-position"]=false;whiteList["opacity"]=false;whiteList["order"]=false;whiteList["orphans"]=false;whiteList["outline"]=false;whiteList["outline-color"]=false;whiteList["outline-offset"]=false;whiteList["outline-style"]=false;whiteList["outline-width"]=false;whiteList["overflow"]=false;whiteList["overflow-wrap"]=false;whiteList["overflow-x"]=false;whiteList["overflow-y"]=false;whiteList["padding"]=true;whiteList["padding-bottom"]=true;whiteList["padding-left"]=true;whiteList["padding-right"]=true;whiteList["padding-top"]=true;whiteList["page"]=false;whiteList["page-break-after"]=false;whiteList["page-break-before"]=false;whiteList["page-break-inside"]=false;whiteList["page-policy"]=false;whiteList["pause"]=false;whiteList["pause-after"]=false;whiteList["pause-before"]=false;whiteList["perspective"]=false;whiteList["perspective-origin"]=false;whiteList["pitch"]=false;whiteList["pitch-range"]=false;whiteList["play-during"]=false;whiteList["position"]=false;whiteList["presentation-level"]=false;whiteList["quotes"]=false;whiteList["region-fragment"]=false;whiteList["resize"]=false;whiteList["rest"]=false;whiteList["rest-after"]=false;whiteList["rest-before"]=false;whiteList["richness"]=false;whiteList["right"]=false;whiteList["rotation"]=false;whiteList["rotation-point"]=false;whiteList["ruby-align"]=false;whiteList["ruby-merge"]=false;whiteList["ruby-position"]=false;whiteList["shape-image-threshold"]=false;whiteList["shape-outside"]=false;whiteList["shape-margin"]=false;whiteList["size"]=false;whiteList["speak"]=false;whiteList["speak-as"]=false;whiteList["speak-header"]=false;whiteList["speak-numeral"]=false;whiteList["speak-punctuation"]=false;whiteList["speech-rate"]=false;whiteList["stress"]=false;whiteList["string-set"]=false;whiteList["tab-size"]=false;whiteList["table-layout"]=false;whiteList["text-align"]=true;whiteList["text-align-last"]=true;whiteList["text-combine-upright"]=true;whiteList["text-decoration"]=true;whiteList["text-decoration-color"]=true;whiteList["text-decoration-line"]=true;whiteList["text-decoration-skip"]=true;whiteList["text-decoration-style"]=true;whiteList["text-emphasis"]=true;whiteList["text-emphasis-color"]=true;whiteList["text-emphasis-position"]=true;whiteList["text-emphasis-style"]=true;whiteList["text-height"]=true;whiteList["text-indent"]=true;whiteList["text-justify"]=true;whiteList["text-orientation"]=true;whiteList["text-overflow"]=true;whiteList["text-shadow"]=true;whiteList["text-space-collapse"]=true;whiteList["text-transform"]=true;whiteList["text-underline-position"]=true;whiteList["text-wrap"]=true;whiteList["top"]=false;whiteList["transform"]=false;whiteList["transform-origin"]=false;whiteList["transform-style"]=false;whiteList["transition"]=false;whiteList["transition-delay"]=false;whiteList["transition-duration"]=false;whiteList["transition-property"]=false;whiteList["transition-timing-function"]=false;whiteList["unicode-bidi"]=false;whiteList["vertical-align"]=false;whiteList["visibility"]=false;whiteList["voice-balance"]=false;whiteList["voice-duration"]=false;whiteList["voice-family"]=false;whiteList["voice-pitch"]=false;whiteList["voice-range"]=false;whiteList["voice-rate"]=false;whiteList["voice-stress"]=false;whiteList["voice-volume"]=false;whiteList["volume"]=false;whiteList["white-space"]=false;whiteList["widows"]=false;whiteList["width"]=true;whiteList["will-change"]=false;whiteList["word-break"]=true;whiteList["word-spacing"]=true;whiteList["word-wrap"]=true;whiteList["wrap-flow"]=false;whiteList["wrap-through"]=false;whiteList["writing-mode"]=false;whiteList["z-index"]=false;return whiteList}function onAttr(name,value,options){}function onIgnoreAttr(name,value,options){}var REGEXP_URL_JAVASCRIPT=/javascript\s*\:/gim;function safeAttrValue(name,value){if(REGEXP_URL_JAVASCRIPT.test(value))return "";return value}exports.whiteList=getDefaultWhiteList();exports.getDefaultWhiteList=getDefaultWhiteList;exports.onAttr=onAttr;exports.onIgnoreAttr=onIgnoreAttr;exports.safeAttrValue=safeAttrValue;},{}],8:[function(require,module,exports){var DEFAULT=require("./default");var FilterCSS=require("./css");function filterCSS(html,options){var xss=new FilterCSS(options);return xss.process(html)}exports=module.exports=filterCSS;exports.FilterCSS=FilterCSS;for(var i in DEFAULT)exports[i]=DEFAULT[i];if(typeof window!=="undefined"){window.filterCSS=module.exports;}},{"./css":6,"./default":7}],9:[function(require,module,exports){var _=require("./util");function parseStyle(css,onAttr){css=_.trimRight(css);if(css[css.length-1]!==";")css+=";";var cssLength=css.length;var isParenthesisOpen=false;var lastPos=0;var i=0;var retCSS="";function addNewAttr(){if(!isParenthesisOpen){var source=_.trim(css.slice(lastPos,i));var j=source.indexOf(":");if(j!==-1){var name=_.trim(source.slice(0,j));var value=_.trim(source.slice(j+1));if(name){var ret=onAttr(lastPos,retCSS.length,name,value,source);if(ret)retCSS+=ret+"; ";}}}lastPos=i+1;}for(;i<cssLength;i++){var c=css[i];if(c==="/"&&css[i+1]==="*"){var j=css.indexOf("*/",i+2);if(j===-1)break;i=j+1;lastPos=i+1;isParenthesisOpen=false;}else if(c==="("){isParenthesisOpen=true;}else if(c===")"){isParenthesisOpen=false;}else if(c===";"){if(isParenthesisOpen);else {addNewAttr();}}else if(c==="\n"){addNewAttr();}}return _.trim(retCSS)}module.exports=parseStyle;},{"./util":10}],10:[function(require,module,exports){module.exports={indexOf:function(arr,item){var i,j;if(Array.prototype.indexOf){return arr.indexOf(item)}for(i=0,j=arr.length;i<j;i++){if(arr[i]===item){return i}}return  -1},forEach:function(arr,fn,scope){var i,j;if(Array.prototype.forEach){return arr.forEach(fn,scope)}for(i=0,j=arr.length;i<j;i++){fn.call(scope,arr[i],i,arr);}},trim:function(str){if(String.prototype.trim){return str.trim()}return str.replace(/(^\s*)|(\s*$)/g,"")},trimRight:function(str){if(String.prototype.trimRight){return str.trimRight()}return str.replace(/(\s*$)/g,"")}};},{}]},{},[2]);
+
+const sanitize = html => window.filterXSS(html || '', {
+  stripIgnoreTag: true,
+  stripIgnoreTagBody: ['script', 'style']
+});
+const articleId = async key => {
+  if (!crypto.subtle) return key;
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+  return btoa(String.fromCharCode(...new Uint8Array(hash))).slice(0, 6);
+};
+const article = async (item, feed, url) => {
+  const href = item.link || feed.link || url;
+  if (!URL.canParse(href, url)) return;
+  const link = new URL(href, url);
+  if (!['http:', 'https:'].includes(link.protocol)) return;
+  const date = (item.pubDate || '').replace(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)$/, '$1T$2Z');
+  return {
+    author: item.author || feed.author || feed.title,
+    title: sanitize(item.title),
+    link: link.href,
+    date: Date.parse(date) || 0,
+    id: await articleId(item.link || JSON.stringify([url, item.guid || [item.title, date]])),
+    content: sanitize(item.content || item.description)
+  };
+};
+async function parseRss2json(data, url) {
+  if (data.status !== 'ok') throw new Error(data.message || `Could not load ${url}`);
+  const items = await Promise.all(data.items.map(item => article(item, data.feed, url)));
+  return items.filter(Boolean);
+}
+
+const backend = new URLSearchParams(location.search).get('backend');
+if (backend === 'node' || backend === 'rss2json') localStorage.setItem('backend', backend);
+const rss2json = localStorage.getItem('backend') === 'rss2json';
 const user = JSON.parse(localStorage.getItem('user')) || {
   name: 'user',
   password: ''
@@ -1105,9 +1186,19 @@ const query = (url, body) => fetch(url, {
   method: body ? 'PUT' : 'GET',
   body: JSON.stringify(body)
 });
-const load = () => query('api/').then(check).then(response => response.json());
-const save = (param, value) => query(`api/${param}/`, value).then(check);
-const articles$1 = url => fetch(`feed/${encodeURIComponent(url)}`).then(response => response.ok ? response : Promise.reject(`Connection failed: Could not load articles from ${url}`)).then(data => data.json() || Promise.reject(`Parsing failed: Could not load articles from ${url}`)).then(data => data.sort((a, b) => b.date - a.date));
+const load = async () => {
+  if (!rss2json) return query('api/').then(check).then(response => response.json());
+  const state = {};
+  for (const key of ['feeds', 'read', 'settings', 'articles']) {
+    const value = localStorage.getItem('rss2json.' + key);
+    if (value) state[key] = JSON.parse(value);
+  }
+  return state;
+};
+const save = async (param, value) => {
+  if (rss2json) localStorage.setItem('rss2json.' + param, JSON.stringify(value));else await query(`api/${param}/`, value).then(check);
+};
+const articles$1 = url => fetch((rss2json ? 'https://api.rss2json.com/v1/api.json?rss_url=' : 'feed/') + encodeURIComponent(url)).then(response => response.ok ? response : Promise.reject(`Connection failed: Could not load articles from ${url}`)).then(response => response.json()).then(data => rss2json ? parseRss2json(data, url) : data).then(data => data.sort((a, b) => b.date - a.date));
 const notify = (feed, articles) => {
   const message = {
     title: `${feed.title}: ${articles.length} new article` + articles.length === 1 ? '' : 's',
@@ -1132,12 +1223,13 @@ const init = () => {
       showread: false
     }
   };
-  if (localStorage.getItem('state')) state = JSON.parse(localStorage.getItem('state'));
+  if (!rss2json && localStorage.getItem('state')) state = JSON.parse(localStorage.getItem('state'));
   state.loading = true;
   state.error = false;
   return state;
 };
 var api = {
+  rss2json,
   user,
   login,
   load,
@@ -1148,54 +1240,72 @@ var api = {
 };
 
 var _tmpl$$e = /*#__PURE__*/template(`<h2>Login`),
-  _tmpl$2$8 = /*#__PURE__*/template(`<div>`),
-  _tmpl$3$5 = /*#__PURE__*/template(`<div><input id=email type=text placeholder=Username style=width:inherit;text-align:inherit>`),
-  _tmpl$4$3 = /*#__PURE__*/template(`<div><input id=password type=password placeholder=Password style=width:inherit;text-align:inherit>`),
-  _tmpl$5$2 = /*#__PURE__*/template(`<div><button title=Login style=width:inherit><span class="icon fa fa-sign-in"></span><span>Login`);
+  _tmpl$2$9 = /*#__PURE__*/template(`<div>Use rss2json<button aria-label="Use rss2json"><span>`),
+  _tmpl$3$5 = /*#__PURE__*/template(`<div>`),
+  _tmpl$4$3 = /*#__PURE__*/template(`<div><input id=email type=text placeholder=Username style=width:inherit;text-align:inherit>`),
+  _tmpl$5$2 = /*#__PURE__*/template(`<div><input id=password type=password placeholder=Password style=width:inherit;text-align:inherit>`),
+  _tmpl$6$2 = /*#__PURE__*/template(`<div><button title=Login style=width:inherit><span class="icon fa fa-sign-in"></span><span>Login`);
 const message = error => {
-  if (!error) return `Logged in as: ${api.user.name}`;
+  if (!error) return api.rss2json ? 'Subscriptions and read marks are saved in this browser.' : `Logged in as: ${api.user.name}`;
   if (error.status !== 401) return error.message || error;
   if (api.user.credentials) return 'Wrong username / password combination';
   return 'Please log in to continue';
 };
 const Login = props => [_tmpl$$e(), (() => {
-  var _el$2 = _tmpl$2$8();
-  insert(_el$2, () => message(props.error));
-  createRenderEffect(_$p => style(_el$2, `border-radius: 5px; padding: 1em 1.5em; background: ${!props.error || props.error.status === 401 ? '#46f' : '#f24'}`, _$p));
+  var _el$2 = _tmpl$2$9(),
+    _el$3 = _el$2.firstChild,
+    _el$4 = _el$3.nextSibling,
+    _el$5 = _el$4.firstChild;
+  _el$4.$$click = () => location.assign(api.rss2json ? '?backend=node' : '?backend=rss2json');
+  createRenderEffect(_p$ => {
+    var _v$ = api.rss2json,
+      _v$2 = api.rss2json ? 'fa fa-toggle-on' : 'fa fa-toggle-off';
+    _v$ !== _p$.e && setAttribute(_el$4, "aria-pressed", _p$.e = _v$);
+    _v$2 !== _p$.t && (_el$5.className = _p$.t = _v$2);
+    return _p$;
+  }, {
+    e: undefined,
+    t: undefined
+  });
   return _el$2;
+})(), (() => {
+  var _el$6 = _tmpl$3$5();
+  insert(_el$6, () => message(props.error));
+  createRenderEffect(_$p => style(_el$6, `border-radius: 5px; padding: 1em 1.5em; background: ${!props.error || props.error.status === 401 ? '#46f' : '#f24'}`, _$p));
+  return _el$6;
 })(), createComponent(Show, {
   get when() {
-    return props.error;
+    return memo(() => !!!api.rss2json)() && props.error;
   },
   get children() {
     return [(() => {
-      var _el$3 = _tmpl$3$5(),
-        _el$4 = _el$3.firstChild;
-      createRenderEffect(() => _el$4.value = api.user.name || 'user');
-      return _el$3;
-    })(), (() => {
-      var _el$5 = _tmpl$4$3(),
-        _el$6 = _el$5.firstChild;
-      createRenderEffect(() => _el$6.value = api.user.password);
-      return _el$5;
-    })(), (() => {
-      var _el$7 = _tmpl$5$2(),
+      var _el$7 = _tmpl$4$3(),
         _el$8 = _el$7.firstChild;
-      _el$8.$$click = () => api.login(document.querySelector('#email').value, document.querySelector('#password').value);
+      createRenderEffect(() => _el$8.value = api.user.name || 'user');
       return _el$7;
+    })(), (() => {
+      var _el$9 = _tmpl$5$2(),
+        _el$0 = _el$9.firstChild;
+      createRenderEffect(() => _el$0.value = api.user.password);
+      return _el$9;
+    })(), (() => {
+      var _el$1 = _tmpl$6$2(),
+        _el$10 = _el$1.firstChild;
+      _el$10.$$click = () => api.login(document.querySelector('#email').value, document.querySelector('#password').value);
+      return _el$1;
     })()];
   }
 })];
 delegateEvents(["click"]);
 
 var _tmpl$$d = /*#__PURE__*/template(`<h2>Settings`),
-  _tmpl$2$7 = /*#__PURE__*/template(`<div>Articles per feed<input type=text min=1 max=200>`),
+  _tmpl$2$8 = /*#__PURE__*/template(`<div>Articles per feed<input type=text min=1 max=200>`),
   _tmpl$3$4 = /*#__PURE__*/template(`<div>Update interval (minutes)<input type=text min=1 max=60>`),
   _tmpl$4$2 = /*#__PURE__*/template(`<div><button><span>`),
   _tmpl$5$1 = /*#__PURE__*/template(`<div>Use cache<button><span>`),
   _tmpl$6$1 = /*#__PURE__*/template(`<div>Dark menu<button><span>`);
 const General = props => [_tmpl$$d(), (() => {
-  var _el$2 = _tmpl$2$7(),
+  var _el$2 = _tmpl$2$8(),
     _el$3 = _el$2.firstChild,
     _el$4 = _el$3.nextSibling;
   _el$4.addEventListener("change", event => props.set({
@@ -1264,7 +1374,7 @@ const parse$1 = xml => outlines(xml).filter(element => element.getAttribute('xml
 }));
 
 var _tmpl$$c = /*#__PURE__*/template(`<span><a style=display:none>`),
-  _tmpl$2$6 = /*#__PURE__*/template(`<span>`),
+  _tmpl$2$7 = /*#__PURE__*/template(`<span>`),
   _tmpl$3$3 = /*#__PURE__*/template(`<input type=file style=display:none>`),
   _tmpl$4$1 = /*#__PURE__*/template(`<div>`);
 const prevent = fn => event => {
@@ -1298,7 +1408,7 @@ const Output = props => (() => {
   return _el$;
 })();
 const Input = props => (() => {
-  var _el$3 = _tmpl$2$6();
+  var _el$3 = _tmpl$2$7();
   _el$3.$$click = event => event.currentTarget.firstChild.click();
   insert(_el$3, () => (() => {
     var _el$4 = _tmpl$3$3();
@@ -1353,7 +1463,7 @@ const Dropzone = props => {
 delegateEvents(["click"]);
 
 var _tmpl$$b = /*#__PURE__*/template(`<p>`),
-  _tmpl$2$5 = /*#__PURE__*/template(`<h2>Import / Export`),
+  _tmpl$2$6 = /*#__PURE__*/template(`<h2>Import / Export`),
   _tmpl$3$2 = /*#__PURE__*/template(`<button class=blue title="import OPML"><span class="fa fa-upload">`),
   _tmpl$4 = /*#__PURE__*/template(`<div>Import OPML`),
   _tmpl$5 = /*#__PURE__*/template(`<button class=blue title="export OPML"><span class="fa fa-download">`),
@@ -1361,11 +1471,14 @@ var _tmpl$$b = /*#__PURE__*/template(`<p>`),
   _tmpl$7 = /*#__PURE__*/template(`<div>Delete Feeds <button class=red title="Delete feeds"><span class="fa fa-trash">`);
 const dropzone = state => (() => {
   var _el$ = _tmpl$$b();
-  insert(_el$, () => state.error ? state.error : state.success ? 'Successfully imported OPML' : 'Drop opml here to import');
+  insert(_el$, (() => {
+    var _c$ = memo(() => !!state.error);
+    return () => _c$() ? state.error : state.success ? 'Successfully imported OPML' : 'Drop opml here to import';
+  })());
   createRenderEffect(_$p => style(_el$, `color: ${state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'}; border: 2px dashed; margin: 1.5em 0; padding: 1.5em; text-align: center; border-radius: 5px; width: 100%`, _$p));
   return _el$;
 })();
-const Feeds = props => [_tmpl$2$5(), (() => {
+const Feeds = props => [_tmpl$2$6(), (() => {
   var _el$3 = _tmpl$4();
     _el$3.firstChild;
   insert(_el$3, createComponent(Input, {
@@ -1400,7 +1513,7 @@ const Feeds = props => [_tmpl$2$5(), (() => {
 })];
 delegateEvents(["click"]);
 
-var _tmpl$$a = /*#__PURE__*/template(`<a class=github-corner><svg width=80 height=80 viewBox="0 0 250 250"><path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path><path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2"fill=currentColor style="transform-origin:130px 106px"class=octo-arm></path><path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z"fill=currentColor class=octo-body></path></svg><style>.github-corner:hover .octo-arm\{animation:octocat-wave 560ms ease-in-out}@keyframes octocat-wave\{0%,100%\{transform:rotate(0)}20%,60%\{transform:rotate(-25deg)}40%,80%\{transform:rotate(10deg)}}@media (max-width:500px)\{.github-corner:hover .octo-arm\{animation:none}.github-corner .octo-arm\{animation:octocat-wave 560ms ease-in-out}}`);
+var _tmpl$$a = /*#__PURE__*/template(`<a class=github-corner><svg width=80 height=80 viewBox="0 0 250 250"><path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path><path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2"fill=currentColor class=octo-arm style="transform-origin:130px 106px"></path><path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z"fill=currentColor class=octo-body></path></svg><style>.github-corner:hover .octo-arm\{animation:octocat-wave 560ms ease-in-out}@keyframes octocat-wave\{0%,100%\{transform:rotate(0)}20%,60%\{transform:rotate(-25deg)}40%,80%\{transform:rotate(10deg)}}@media (max-width:500px)\{.github-corner:hover .octo-arm\{animation:none}.github-corner .octo-arm\{animation:octocat-wave 560ms ease-in-out}}`);
 const Github = props => (() => {
   var _el$ = _tmpl$$a(),
     _el$2 = _el$.firstChild;
@@ -1418,17 +1531,18 @@ const Github = props => (() => {
 })();
 
 var _tmpl$$9 = /*#__PURE__*/template(`<header class=grow style=font-size:2em><h2><a href=https://github.com/niklasbuschmann/zenreader target=_blank>Zen Reader`),
-  _tmpl$2$4 = /*#__PURE__*/template(`<div><span><span class="fa fa-code"></span>&numsp;with&numsp;<b style=color:#f45>&lt;3</b></span><span>Niklas Buschmann</span><span>2015-2025`);
+  _tmpl$2$5 = /*#__PURE__*/template(`<div><span><span class="fa fa-code"></span>&numsp;with&numsp;<b style=color:#f45>&lt;3</b></span><span>Niklas Buschmann</span><span>2015-2025`);
 const About = props => [createComponent(Github, {
   background: "#46f",
   color: "white",
   repo: "niklasbuschmann/zenreader"
-}), _tmpl$$9(), _tmpl$2$4()];
+}), _tmpl$$9(), _tmpl$2$5()];
 
-var _tmpl$$8 = /*#__PURE__*/template(`<dialog open><div class="dark settings overflow"style=width:47em;height:27em><aside><nav class=grow><button><span class="icon fa fa-user-circle"></span>Login</button><button><span class="icon fa fa-wrench"></span>General</button><button><span class="icon fa fa-rss"></span>Feeds</button><button><span class="icon fa fa-terminal"></span>About</button></nav><button class=red style=color:inherit><span class="fa fa-power-off icon"></span>Logout</button></aside><main class=spread style=position:relative>`);
+var _tmpl$$8 = /*#__PURE__*/template(`<button class=red style=color:inherit><span class="fa fa-power-off icon"></span>Logout`),
+  _tmpl$2$4 = /*#__PURE__*/template(`<dialog open><div class="dark settings overflow"style=width:47em;height:27em><aside><nav class=grow><button><span class="icon fa fa-user-circle"></span>Login</button><button><span class="icon fa fa-wrench"></span>General</button><button><span class="icon fa fa-rss"></span>Feeds</button><button><span class="icon fa fa-terminal"></span>About</button></nav></aside><main class=spread style=position:relative>`);
 const nuke = () => {
-  window.onunload = null;
-  window.localStorage.clear();
+  window.onpagehide = null;
+  window.localStorage.removeItem('state');
   window.localStorage.setItem('user', JSON.stringify({
     name: '',
     password: ''
@@ -1436,7 +1550,7 @@ const nuke = () => {
   window.location.assign('');
 };
 const Settings = props => (() => {
-  var _el$ = _tmpl$$8(),
+  var _el$ = _tmpl$2$4(),
     _el$2 = _el$.firstChild,
     _el$3 = _el$2.firstChild,
     _el$4 = _el$3.firstChild,
@@ -1444,7 +1558,6 @@ const Settings = props => (() => {
     _el$6 = _el$5.nextSibling,
     _el$7 = _el$6.nextSibling,
     _el$8 = _el$7.nextSibling,
-    _el$9 = _el$4.nextSibling,
     _el$0 = _el$3.nextSibling;
   _el$.$$click = () => props.configure(false);
   _el$2.$$click = event => event.stopPropagation();
@@ -1452,7 +1565,16 @@ const Settings = props => (() => {
   _el$6.$$click = () => props.configure('General');
   _el$7.$$click = () => props.configure('Feeds');
   _el$8.$$click = () => props.configure('About');
-  _el$9.$$click = nuke;
+  insert(_el$3, createComponent(Show, {
+    get when() {
+      return !api.rss2json;
+    },
+    get children() {
+      var _el$9 = _tmpl$$8();
+      _el$9.$$click = nuke;
+      return _el$9;
+    }
+  }), null);
   insert(_el$0, createComponent(Show, {
     get when() {
       return props.configuring === 'Login';
@@ -1625,7 +1747,7 @@ const Menu = props => (() => {
     },
     children: feed => createComponent(MenuItem, mergeProps(feed, {
       get selected() {
-        return props.selected.length === 1 && props.selected[0] === feed.url;
+        return memo(() => props.selected.length === 1)() && props.selected[0] === feed.url;
       },
       get key() {
         return feed.url;
@@ -1958,9 +2080,9 @@ const actions = {
 api.load().then(updated => {
   setState(updated);
   actions.fetch().then(articles => {
+    if (!api.rss2json) setState('read', Object.fromEntries(articles.flat().filter(article => state.read[article.id]).map(article => [article.id, 1])));
     setState({
-      loading: false,
-      read: Object.fromEntries(articles.flat().filter(article => state.read[article.id]).map(article => [article.id, 1]))
+      loading: false
     });
     setInterval(actions.fetch, 60000 * state.settings.frequency);
   });
@@ -1970,8 +2092,8 @@ api.load().then(updated => {
     configuring: 'Login'
   });
 });
-window.onunload = () => {
-  localStorage.setItem('state', state.settings.cache ? JSON.stringify(state) : '');
+window.onpagehide = () => {
+  if (api.rss2json) api.save('articles', state.settings.cache ? state.articles : {}).catch(actions.throwerror);else localStorage.setItem('state', state.settings.cache ? JSON.stringify(state) : '');
 };
 createEffect(() => document.body.style.colorScheme = state.settings.dark ? 'dark' : 'light');
 render(() => createComponent(App, mergeProps(state, actions, {

@@ -1,3 +1,8 @@
+import parseRss2json from './rss2json.js';
+
+const backend = new URLSearchParams(location.search).get('backend');
+if (backend === 'node' || backend === 'rss2json') localStorage.setItem('backend', backend);
+const rss2json = localStorage.getItem('backend') === 'rss2json';
 const user = JSON.parse(localStorage.getItem('user')) || {name: 'user', password: ''};
 
 const login = (name, password) => {
@@ -19,13 +24,25 @@ const query = (url, body) => fetch(url, {
   body: JSON.stringify(body)
 });
 
-const load = () => query('api/').then(check).then(response => response.json());
+const load = async () => {
+  if (!rss2json) return query('api/').then(check).then(response => response.json());
+  const state = {};
+  for (const key of ['feeds', 'read', 'settings', 'articles']) {
+    const value = localStorage.getItem('rss2json.' + key);
+    if (value) state[key] = JSON.parse(value);
+  }
+  return state;
+};
 
-const save = (param, value) => query(`api/${param}/`, value).then(check);
+const save = async (param, value) => {
+  if (rss2json) localStorage.setItem('rss2json.' + param, JSON.stringify(value));
+  else await query(`api/${param}/`, value).then(check);
+};
 
-const articles = url => fetch(`feed/${encodeURIComponent(url)}`)
+const articles = url => fetch((rss2json ? 'https://api.rss2json.com/v1/api.json?rss_url=' : 'feed/') + encodeURIComponent(url))
   .then(response => response.ok ? response : Promise.reject(`Connection failed: Could not load articles from ${url}`))
-  .then(data => data.json() || Promise.reject(`Parsing failed: Could not load articles from ${url}`))
+  .then(response => response.json())
+  .then(data => rss2json ? parseRss2json(data, url) : data)
   .then(data => data.sort((a, b) => b.date - a.date));
 
 const notify = (feed, articles) => {
@@ -55,7 +72,7 @@ const init = () => {
     }
   };
 
-  if (localStorage.getItem('state'))
+  if (!rss2json && localStorage.getItem('state'))
     state = JSON.parse(localStorage.getItem('state'));
 
   state.loading = true;
@@ -64,4 +81,4 @@ const init = () => {
   return state;
 };
 
-export default {user, login, load, save, articles, notify, init};
+export default {rss2json, user, login, load, save, articles, notify, init};
