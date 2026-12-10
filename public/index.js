@@ -1159,12 +1159,14 @@ async function parseRss2json(data, url) {
   return items.filter(Boolean);
 }
 
-const backend = new URLSearchParams(location.search).get('backend');
-if (backend === 'node' || backend === 'rss2json') localStorage.setItem('backend', backend);
-const rss2json = localStorage.getItem('backend') === 'rss2json';
+const rss2json = localStorage.getItem('backend') !== 'node';
 const user = JSON.parse(localStorage.getItem('user')) || {
   name: 'user',
   password: ''
+};
+const toggleBackend = () => {
+  localStorage.setItem('backend', rss2json ? 'node' : 'rss2json');
+  location.reload();
 };
 const login = (name, password) => {
   localStorage.setItem('user', JSON.stringify({
@@ -1230,6 +1232,7 @@ const init = () => {
 };
 var api = {
   rss2json,
+  toggleBackend,
   user,
   login,
   load,
@@ -1256,7 +1259,7 @@ const Login = props => [_tmpl$$e(), (() => {
     _el$3 = _el$2.firstChild,
     _el$4 = _el$3.nextSibling,
     _el$5 = _el$4.firstChild;
-  _el$4.$$click = () => location.assign(api.rss2json ? '?backend=node' : '?backend=rss2json');
+  addEventListener(_el$4, "click", api.toggleBackend, true);
   createRenderEffect(_p$ => {
     var _v$ = api.rss2json,
       _v$2 = api.rss2json ? 'fa fa-toggle-on' : 'fa fa-toggle-off';

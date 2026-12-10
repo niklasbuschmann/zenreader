@@ -13,9 +13,9 @@ node server.js 8080
 
 ### Using rss2json
 
-Turn on **Use rss2json** under **Settings → Login** to fetch up to 10 articles per feed through [rss2json](https://rss2json.com/docs).
+Zenreader uses [rss2json](https://rss2json.com/docs) by default to fetch up to 10 articles per feed.
 This mode saves subscriptions, settings and read marks in your browser. Use OPML to copy subscriptions from your Node account.
-For static hosting, serve `public/` and open `./?backend=rss2json`.
+For static hosting, serve `public/`. To use the Node server, turn off **Use rss2json** under **Settings → Login**. The browser remembers your choice.
 
 ### Users
 

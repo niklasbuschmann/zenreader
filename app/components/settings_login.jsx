@@ -13,7 +13,7 @@ const message = error => {
 const Login = props =>
   <>
     <h2>Login</h2>
-    <div>Use rss2json<button aria-label="Use rss2json" aria-pressed={api.rss2json} onClick={() => location.assign(api.rss2json ? '?backend=node' : '?backend=rss2json')}><span className={api.rss2json ? 'fa fa-toggle-on' : 'fa fa-toggle-off'} /></button></div>
+    <div>Use rss2json<button aria-label="Use rss2json" aria-pressed={api.rss2json} onClick={api.toggleBackend}><span className={api.rss2json ? 'fa fa-toggle-on' : 'fa fa-toggle-off'} /></button></div>
     <div style={`border-radius: 5px; padding: 1em 1.5em; background: ${(!props.error || props.error.status === 401) ? '#46f' : '#f24'}`}>{message(props.error)}</div>
     <Show when={!api.rss2json && props.error}>
       <div><input id="email" type="text" placeholder="Username" value={api.user.name || 'user'} style="width: inherit; text-align: inherit" /></div>
