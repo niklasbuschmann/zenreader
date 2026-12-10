@@ -52,8 +52,9 @@ hr {
 }
 
 blockquote {
-  background: rgba(141.5, 142, 146.5, 0.12);
-  border-left: 3px solid rgba(141.5, 142, 146.5, 0.8);
+  background: rgba(68, 102, 255, 0.0666666667);
+  color: light-dark(#006, #eef);
+  border-left: 3px solid rgba(68, 119, 255, 0.6666666667);
   padding: 1px 1.5em;
 }
 
@@ -72,10 +73,10 @@ img {
 }
 
 pre {
-  background: rgb(49.6363636364, 51.4090909091, 67.3636363636);
+  background: light-dark(hsl(230, 18%, 30%), hsl(230, 18%, 24%));
   color: #ffffff;
   border-radius: 5px;
-  font-size: 0.8em;
+  font-size: 0.9em;
   margin: 1.5em 0;
   padding: 0.8em 1.2em;
   overflow-x: auto;
@@ -83,7 +84,7 @@ pre {
 
 code:not(pre code) {
   font-size: 0.9em;
-  background: rgba(141.5, 142, 146.5, 0.12);
+  background: rgba(51%, 53%, 59%, 0.12);
   color: light-dark(#666, #ddd);
   border-radius: 4px;
   margin: 0 0.1em;
@@ -100,11 +101,11 @@ table {
 
 th, td {
   padding: 0.5em 1em;
-  border: 1px solid rgba(141.5, 142, 146.5, 0.3);
+  border: 1px solid rgba(51%, 53%, 59%, 0.3);
 }
 
 thead, tr:hover {
-  background: rgba(141.5, 142, 146.5, 0.18);
+  background: rgba(51%, 53%, 59%, 0.18);
 }
 
 dialog {
@@ -122,7 +123,7 @@ article {
   cursor: pointer;
 }
 article:hover {
-  background: rgba(141.5, 142, 146.5, 0.1);
+  background: rgba(51%, 53%, 59%, 0.1);
 }
 article div {
   margin: 0.75em 0;
@@ -131,13 +132,13 @@ article div {
 
 aside {
   width: 25%;
-  background: rgba(141.5, 142, 146.5, 0.08);
+  background: rgba(51%, 53%, 59%, 0.08);
 }
 aside button {
   padding: 0.75em 1.5em;
 }
 aside nav button:hover, aside nav button.selected {
-  background: rgba(141.5, 142, 146.5, 0.18);
+  background: rgba(51%, 53%, 59%, 0.18);
   color: inherit;
 }
 
@@ -151,7 +152,7 @@ main header button:not(:first-child, :last-child) {
   margin: 0 3em;
 }
 body > main {
-  box-shadow: 0 0 0 1px rgba(141.5, 142, 146.5, 0.22);
+  box-shadow: 0 0 0 1px rgba(51%, 53%, 59%, 0.22);
 }
 
 dialog main h2 {
@@ -162,12 +163,12 @@ dialog main div {
   margin: 0.5em 2.5em;
 }
 dialog main button, dialog main input {
-  background: rgba(141.5, 142, 146.5, 0.16);
+  background: rgba(51%, 53%, 59%, 0.16);
   border-radius: 5px;
   padding: 0.5em 1.2em;
 }
 dialog main button:hover {
-  background: rgba(141.5, 142, 146.5, 0.4);
+  background: rgba(51%, 53%, 59%, 0.4);
   color: inherit;
 }
 dialog main input:focus {
@@ -184,7 +185,7 @@ strong, b {
 }
 
 .gray {
-  color: rgb(141.5, 142, 146.5);
+  color: light-dark(#666d7c, #a1abba);
 }
 
 .red:hover, .red.selected {
@@ -215,10 +216,10 @@ strong, b {
 }
 
 .shadow {
-  box-shadow: 0 1px rgba(141.5, 142, 146.5, 0.18);
+  box-shadow: 0 1px rgba(51%, 53%, 59%, 0.18);
 }
 .shadow:hover, .shadow.selected {
-  box-shadow: 0 1px rgba(141.5, 142, 146.5, 0.32);
+  box-shadow: 0 1px rgba(51%, 53%, 59%, 0.32);
 }
 
 .fa, .icon {

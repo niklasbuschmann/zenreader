@@ -1,5 +1,6 @@
 @font-face {
   font-family: "PT Sans";
+  font-display: swap;
   font-style: normal;
   font-weight: normal;
   src: local("PT Sans"), local("PTSans-Regular"), url("../PT-Sans/regular-cyrillic-ext.woff2") format("woff2");
@@ -7,6 +8,7 @@
 }
 @font-face {
   font-family: "PT Sans";
+  font-display: swap;
   font-style: normal;
   font-weight: normal;
   src: local("PT Sans"), local("PTSans-Regular"), url("../PT-Sans/regular-cyrillic.woff2") format("woff2");
@@ -14,6 +16,7 @@
 }
 @font-face {
   font-family: "PT Sans";
+  font-display: swap;
   font-style: normal;
   font-weight: normal;
   src: local("PT Sans"), local("PTSans-Regular"), url("../PT-Sans/regular-latin-ext.woff2") format("woff2");
@@ -21,6 +24,7 @@
 }
 @font-face {
   font-family: "PT Sans";
+  font-display: swap;
   font-style: normal;
   font-weight: normal;
   src: local("PT Sans"), local("PTSans-Regular"), url("../PT-Sans/regular-latin.woff2") format("woff2");
@@ -28,6 +32,7 @@
 }
 @font-face {
   font-family: "PT Sans";
+  font-display: swap;
   font-style: normal;
   font-weight: bold;
   src: local("PT Sans Bold"), local("PTSans-Bold"), url("../PT-Sans/bold-cyrillic-ext.woff2") format("woff2");
@@ -35,6 +40,7 @@
 }
 @font-face {
   font-family: "PT Sans";
+  font-display: swap;
   font-style: normal;
   font-weight: bold;
   src: local("PT Sans Bold"), local("PTSans-Bold"), url("../PT-Sans/bold-cyrillic.woff2") format("woff2");
@@ -42,6 +48,7 @@
 }
 @font-face {
   font-family: "PT Sans";
+  font-display: swap;
   font-style: normal;
   font-weight: bold;
   src: local("PT Sans Bold"), local("PTSans-Bold"), url("../PT-Sans/bold-latin-ext.woff2") format("woff2");
@@ -49,6 +56,7 @@
 }
 @font-face {
   font-family: "PT Sans";
+  font-display: swap;
   font-style: normal;
   font-weight: bold;
   src: local("PT Sans Bold"), local("PTSans-Bold"), url("../PT-Sans/bold-latin.woff2") format("woff2");
