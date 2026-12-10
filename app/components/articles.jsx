@@ -14,7 +14,11 @@ const background = props => {
 
 const articles = props => props.selected
   .flatMap(feed => props.articles[feed] || [])
-  .filter(props.searching ? article => ['title', 'author', 'content'].some(prop => (article[prop] || '').toLowerCase().includes(props.searching)) : !props.settings.showread ? article => !props.read[article.id] : () => true)
+  .filter(article => {
+    if (props.searching)
+      return ['title', 'author', 'content'].some(key => article[key]?.toLowerCase().includes(props.searching));
+    return props.settings.showread || !props.read[article.id];
+  })
   .sort((a, b) => b.date - a.date);
 
 const Articles = props =>

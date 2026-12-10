@@ -679,15 +679,12 @@ function setAttribute(node, name, value) {
   if (value == null) node.removeAttribute(name);else node.setAttribute(name, value);
 }
 function addEventListener(node, name, handler, delegate) {
-  if (delegate) {
+  {
     if (Array.isArray(handler)) {
       node[`$$${name}`] = handler[0];
       node[`$$${name}Data`] = handler[1];
     } else node[`$$${name}`] = handler;
-  } else if (Array.isArray(handler)) {
-    const handlerFn = handler[0];
-    node.addEventListener(name, handler[0] = e => handlerFn.call(node, handler[1], e));
-  } else node.addEventListener(name, handler, typeof handler !== "function" && handler);
+  }
 }
 function classList(node, value, prev = {}) {
   const classKeys = Object.keys(value || {}),
@@ -1176,20 +1173,26 @@ const login = (name, password) => {
   }));
   location.assign('');
 };
-const check = response => response.ok ? response : Promise.reject({
-  message: `Could not connect to backend: ${response.status} ${response.statusText}`,
-  status: response.status
-});
-const query = (url, body) => fetch(url, {
-  headers: {
-    'Authorization': `Basic ${btoa(user.name + ':' + user.password)}`,
-    'Content-Type': 'application/json'
-  },
-  method: body ? 'PUT' : 'GET',
-  body: JSON.stringify(body)
-});
+const query = async (url, body) => {
+  const response = await fetch(url, {
+    headers: {
+      Authorization: `Basic ${btoa(user.name + ':' + user.password)}`,
+      'Content-Type': 'application/json'
+    },
+    method: body === undefined ? 'GET' : 'PUT',
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) throw {
+    message: `Could not connect to backend: ${response.status} ${response.statusText}`,
+    status: response.status
+  };
+  return response;
+};
 const load = async () => {
-  if (!rss2json) return query('api/').then(check).then(response => response.json());
+  if (!rss2json) {
+    const response = await query('api/');
+    return response.json();
+  }
   const state = {};
   for (const key of ['feeds', 'read', 'settings', 'articles']) {
     const value = localStorage.getItem('rss2json.' + key);
@@ -1198,19 +1201,26 @@ const load = async () => {
   return state;
 };
 const save = async (param, value) => {
-  if (rss2json) localStorage.setItem('rss2json.' + param, JSON.stringify(value));else await query(`api/${param}/`, value).then(check);
+  if (rss2json) localStorage.setItem('rss2json.' + param, JSON.stringify(value));else await query(`api/${param}/`, value);
 };
-const articles$1 = url => fetch((rss2json ? 'https://api.rss2json.com/v1/api.json?rss_url=' : 'feed/') + encodeURIComponent(url)).then(response => response.ok ? response : Promise.reject(`Connection failed: Could not load articles from ${url}`)).then(response => response.json()).then(data => rss2json ? parseRss2json(data, url) : data).then(data => data.sort((a, b) => b.date - a.date));
+const articles$1 = async url => {
+  const endpoint = rss2json ? 'https://api.rss2json.com/v1/api.json?rss_url=' : 'feed/';
+  const response = await fetch(endpoint + encodeURIComponent(url));
+  if (!response.ok) throw new Error(`Connection failed: Could not load articles from ${url}`);
+  const data = await response.json();
+  const items = rss2json ? await parseRss2json(data, url) : data;
+  return items.sort((a, b) => b.date - a.date);
+};
 const notify = (feed, articles) => {
-  const message = {
-    title: `${feed.title}: ${articles.length} new article` + articles.length === 1 ? '' : 's',
+  if (!articles.length || !document.hidden || window.Notification?.permission !== 'granted') return;
+  new Notification(`${feed.title}: ${articles.length} new article${articles.length === 1 ? '' : 's'}`, {
     body: articles.map(article => article.title).join('\n'),
     icon: `https://${feed.url.split('/')[2]}/favicon.ico`
-  };
-  if (articles.length && document.hidden && Notification.permission === 'granted') new Notification(message.title, message);
+  });
 };
 const init = () => {
-  let state = {
+  const cached = !rss2json && localStorage.getItem('state');
+  const state = cached ? JSON.parse(cached) : {
     feeds: [],
     read: {},
     articles: {},
@@ -1225,10 +1235,11 @@ const init = () => {
       showread: false
     }
   };
-  if (!rss2json && localStorage.getItem('state')) state = JSON.parse(localStorage.getItem('state'));
-  state.loading = true;
-  state.error = false;
-  return state;
+  return {
+    ...state,
+    loading: true,
+    error: false
+  };
 };
 var api = {
   rss2json,
@@ -1244,8 +1255,8 @@ var api = {
 
 var _tmpl$$e = /*#__PURE__*/template(`<h2>Login`),
   _tmpl$2$9 = /*#__PURE__*/template(`<div>Use rss2json<button aria-label="Use rss2json"><span>`),
-  _tmpl$3$5 = /*#__PURE__*/template(`<div>`),
-  _tmpl$4$3 = /*#__PURE__*/template(`<div><input id=email type=text placeholder=Username style=width:inherit;text-align:inherit>`),
+  _tmpl$3$4 = /*#__PURE__*/template(`<div>`),
+  _tmpl$4$2 = /*#__PURE__*/template(`<div><input id=email type=text placeholder=Username style=width:inherit;text-align:inherit>`),
   _tmpl$5$2 = /*#__PURE__*/template(`<div><input id=password type=password placeholder=Password style=width:inherit;text-align:inherit>`),
   _tmpl$6$2 = /*#__PURE__*/template(`<div><button title=Login style=width:inherit><span class="icon fa fa-sign-in"></span><span>Login`);
 const message = error => {
@@ -1259,7 +1270,7 @@ const Login = props => [_tmpl$$e(), (() => {
     _el$3 = _el$2.firstChild,
     _el$4 = _el$3.nextSibling,
     _el$5 = _el$4.firstChild;
-  addEventListener(_el$4, "click", api.toggleBackend, true);
+  addEventListener(_el$4, "click", api.toggleBackend);
   createRenderEffect(_p$ => {
     var _v$ = api.rss2json,
       _v$2 = api.rss2json ? 'fa fa-toggle-on' : 'fa fa-toggle-off';
@@ -1272,7 +1283,7 @@ const Login = props => [_tmpl$$e(), (() => {
   });
   return _el$2;
 })(), (() => {
-  var _el$6 = _tmpl$3$5();
+  var _el$6 = _tmpl$3$4();
   insert(_el$6, () => message(props.error));
   createRenderEffect(_$p => style(_el$6, `border-radius: 5px; padding: 1em 1.5em; background: ${!props.error || props.error.status === 401 ? '#46f' : '#f24'}`, _$p));
   return _el$6;
@@ -1282,7 +1293,7 @@ const Login = props => [_tmpl$$e(), (() => {
   },
   get children() {
     return [(() => {
-      var _el$7 = _tmpl$4$3(),
+      var _el$7 = _tmpl$4$2(),
         _el$8 = _el$7.firstChild;
       createRenderEffect(() => _el$8.value = api.user.name || 'user');
       return _el$7;
@@ -1303,8 +1314,8 @@ delegateEvents(["click"]);
 
 var _tmpl$$d = /*#__PURE__*/template(`<h2>Settings`),
   _tmpl$2$8 = /*#__PURE__*/template(`<div>Articles per feed<input type=text min=1 max=200>`),
-  _tmpl$3$4 = /*#__PURE__*/template(`<div>Update interval (minutes)<input type=text min=1 max=60>`),
-  _tmpl$4$2 = /*#__PURE__*/template(`<div><button><span>`),
+  _tmpl$3$3 = /*#__PURE__*/template(`<div>Update interval (minutes)<input type=text min=1 max=60>`),
+  _tmpl$4$1 = /*#__PURE__*/template(`<div><button><span>`),
   _tmpl$5$1 = /*#__PURE__*/template(`<div>Use cache<button><span>`),
   _tmpl$6$1 = /*#__PURE__*/template(`<div>Dark menu<button><span>`);
 const General = props => [_tmpl$$d(), (() => {
@@ -1317,7 +1328,7 @@ const General = props => [_tmpl$$d(), (() => {
   createRenderEffect(() => _el$4.value = props.settings.load);
   return _el$2;
 })(), (() => {
-  var _el$5 = _tmpl$3$4(),
+  var _el$5 = _tmpl$3$3(),
     _el$6 = _el$5.firstChild,
     _el$7 = _el$6.nextSibling;
   _el$7.addEventListener("change", event => props.set({
@@ -1326,7 +1337,7 @@ const General = props => [_tmpl$$d(), (() => {
   createRenderEffect(() => _el$7.value = props.settings.frequency);
   return _el$5;
 })(), (() => {
-  var _el$8 = _tmpl$4$2(),
+  var _el$8 = _tmpl$4$1(),
     _el$9 = _el$8.firstChild,
     _el$0 = _el$9.firstChild;
   insert(_el$8, () => props.settings.notify ? 'Disable notifications' : 'Enable notifications', _el$9);
@@ -1369,30 +1380,28 @@ const stringify = (title, feeds) => `<opml version="1.0">
     ${feeds.map(feed => `<outline text="${feed.title}" title="${feed.title}" type="rss" xmlUrl="${feed.url}" />`).join('')}
   </body>
 </opml>`;
-const outlines = xml => Array.from(new DOMParser().parseFromString(xml, 'text/xml').querySelectorAll('outline'));
-const parse$1 = xml => outlines(xml).filter(element => element.getAttribute('xmlUrl')).map(element => ({
-  title: element.getAttribute('title') || element.getAttribute('text'),
-  url: element.getAttribute('xmlUrl'),
-  tags: []
-}));
+const parse = xml => {
+  const doc = new DOMParser().parseFromString(xml, 'text/xml');
+  return Array.from(doc.querySelectorAll('outline[xmlUrl]'), element => ({
+    title: element.getAttribute('title') || element.getAttribute('text'),
+    url: element.getAttribute('xmlUrl'),
+    tags: []
+  })).filter(feed => feed.url);
+};
 
 var _tmpl$$c = /*#__PURE__*/template(`<span><a style=display:none>`),
-  _tmpl$2$7 = /*#__PURE__*/template(`<span>`),
-  _tmpl$3$3 = /*#__PURE__*/template(`<input type=file style=display:none>`),
-  _tmpl$4$1 = /*#__PURE__*/template(`<div>`);
-const prevent = fn => event => {
-  event.preventDefault();
-  fn(event);
-};
-const objectUrl = (content, type) => URL.createObjectURL(new Blob([content]), {
-  type: type || 'text/plain'
-});
-const parse = files => Array.from(files).map(file => new Promise((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onerror = reject;
-  reader.onload = event => resolve(event.target.result);
-  reader.readAsText(file);
+  _tmpl$2$7 = /*#__PURE__*/template(`<span><input type=file style=display:none>`);
+const objectUrl = (content, type = 'text/plain') => URL.createObjectURL(new Blob([content], {
+  type
 }));
+
+// readAsText also recognizes UTF-16 files by their byte order mark.
+const readText = file => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result);
+  reader.onerror = () => reject(reader.error);
+  reader.readAsText(file);
+});
 const Output = props => (() => {
   var _el$ = _tmpl$$c(),
     _el$2 = _el$.firstChild;
@@ -1411,109 +1420,109 @@ const Output = props => (() => {
   return _el$;
 })();
 const Input = props => (() => {
-  var _el$3 = _tmpl$2$7();
+  var _el$3 = _tmpl$2$7(),
+    _el$4 = _el$3.firstChild;
   _el$3.$$click = event => event.currentTarget.firstChild.click();
-  insert(_el$3, () => (() => {
-    var _el$4 = _tmpl$3$3();
-    addEventListener(_el$4, "change", prevent(event => parse(event.target.files).map(file => file.then(props.handleData))));
-    createRenderEffect(_p$ => {
-      var _v$3 = props.multiple,
-        _v$4 = props.accept;
-      _v$3 !== _p$.e && (_el$4.multiple = _p$.e = _v$3);
-      _v$4 !== _p$.t && setAttribute(_el$4, "accept", _p$.t = _v$4);
-      return _p$;
-    }, {
-      e: undefined,
-      t: undefined
-    });
-    return _el$4;
-  })(), null);
+  _el$4.addEventListener("change", event => props.onFiles(event.currentTarget.files));
   insert(_el$3, () => props.children, null);
+  createRenderEffect(_p$ => {
+    var _v$3 = props.multiple,
+      _v$4 = props.accept;
+    _v$3 !== _p$.e && (_el$4.multiple = _p$.e = _v$3);
+    _v$4 !== _p$.t && setAttribute(_el$4, "accept", _p$.t = _v$4);
+    return _p$;
+  }, {
+    e: undefined,
+    t: undefined
+  });
   return _el$3;
 })();
-const Dropzone = props => {
-  const [state, setState] = createStore({
-    error: false,
-    success: false,
-    drag: false
-  });
-  const drop = event => parse(event.dataTransfer.files).forEach(file => file.then(props.handleData).then(() => setState({
-    drag: false,
-    success: true,
-    error: false
-  })).catch(error => setState({
-    drag: false,
-    error
-  })));
-  const dragOver = () => setState({
-    drag: true
-  });
-  const dragLeave = () => setState({
-    drag: false
-  });
-  return (() => {
-    var _el$5 = _tmpl$4$1();
-    _el$5.addEventListener("dragleave", dragLeave);
-    addEventListener(_el$5, "dragover", prevent(dragOver));
-    addEventListener(_el$5, "drop", prevent(drop));
-    insert(_el$5, (() => {
-      var _c$ = memo(() => typeof props.children === 'function');
-      return () => _c$() ? props.children(state) : props.children;
-    })());
-    return _el$5;
-  })();
-};
 delegateEvents(["click"]);
 
-var _tmpl$$b = /*#__PURE__*/template(`<p>`),
-  _tmpl$2$6 = /*#__PURE__*/template(`<h2>Import / Export`),
-  _tmpl$3$2 = /*#__PURE__*/template(`<button class=blue title="import OPML"><span class="fa fa-upload">`),
-  _tmpl$4 = /*#__PURE__*/template(`<div>Import OPML`),
-  _tmpl$5 = /*#__PURE__*/template(`<button class=blue title="export OPML"><span class="fa fa-download">`),
-  _tmpl$6 = /*#__PURE__*/template(`<div>Export OPML`),
-  _tmpl$7 = /*#__PURE__*/template(`<div>Delete Feeds <button class=red title="Delete feeds"><span class="fa fa-trash">`);
-const dropzone = state => (() => {
-  var _el$ = _tmpl$$b();
-  insert(_el$, (() => {
-    var _c$ = memo(() => !!state.error);
-    return () => _c$() ? state.error : state.success ? 'Successfully imported OPML' : 'Drop opml here to import';
-  })());
-  createRenderEffect(_$p => style(_el$, `color: ${state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'}; border: 2px dashed; margin: 1.5em 0; padding: 1.5em; text-align: center; border-radius: 5px; width: 100%`, _$p));
-  return _el$;
-})();
-const Feeds = props => [_tmpl$2$6(), (() => {
-  var _el$3 = _tmpl$4();
-    _el$3.firstChild;
-  insert(_el$3, createComponent(Input, {
-    readAs: "Text",
-    handleData: text => parse$1(text).length ? props.add(parse$1(text)) : Promise.reject('Could not parse file'),
-    get children() {
-      return _tmpl$3$2();
+var _tmpl$$b = /*#__PURE__*/template(`<h2>Import / Export`),
+  _tmpl$2$6 = /*#__PURE__*/template(`<button class=blue title="import OPML"><span class="fa fa-upload">`),
+  _tmpl$3$2 = /*#__PURE__*/template(`<div>Import OPML`),
+  _tmpl$4 = /*#__PURE__*/template(`<button class=blue title="export OPML"><span class="fa fa-download">`),
+  _tmpl$5 = /*#__PURE__*/template(`<div>Export OPML`),
+  _tmpl$6 = /*#__PURE__*/template(`<div>Delete Feeds <button class=red title="Delete feeds"><span class="fa fa-trash">`),
+  _tmpl$7 = /*#__PURE__*/template(`<div><p>`);
+const Feeds = props => {
+  const [state, setState] = createStore({
+    drag: false,
+    success: false,
+    error: ''
+  });
+  const importFiles = async files => {
+    setState({
+      drag: false,
+      success: false,
+      error: ''
+    });
+    if (!files.length) return;
+    try {
+      await Promise.all(Array.from(files, async file => {
+        const feeds = parse(await readText(file));
+        if (!feeds.length) throw new Error('Could not parse file');
+        props.add(feeds);
+      }));
+      setState({
+        success: true
+      });
+    } catch (error) {
+      setState({
+        error: error.message
+      });
     }
-  }), null);
-  return _el$3;
-})(), (() => {
-  var _el$6 = _tmpl$6();
-    _el$6.firstChild;
-  insert(_el$6, createComponent(Output, {
-    getContent: () => stringify('Zen Reader export', props.feeds),
-    name: "exported feeds.opml",
-    type: "application/xml",
-    get children() {
-      return _tmpl$5();
-    }
-  }), null);
-  return _el$6;
-})(), (() => {
-  var _el$9 = _tmpl$7(),
-    _el$0 = _el$9.firstChild,
-    _el$1 = _el$0.nextSibling;
-  _el$1.$$click = () => props.add([], false, true);
-  return _el$9;
-})(), createComponent(Dropzone, {
-  handleData: text => parse$1(text).length ? props.add(parse$1(text)) : Promise.reject('Could not parse file'),
-  children: dropzone
-})];
+  };
+  return [_tmpl$$b(), (() => {
+    var _el$2 = _tmpl$3$2();
+      _el$2.firstChild;
+    insert(_el$2, createComponent(Input, {
+      onFiles: importFiles,
+      get children() {
+        return _tmpl$2$6();
+      }
+    }), null);
+    return _el$2;
+  })(), (() => {
+    var _el$5 = _tmpl$5();
+      _el$5.firstChild;
+    insert(_el$5, createComponent(Output, {
+      getContent: () => stringify('Zen Reader export', props.feeds),
+      name: "exported feeds.opml",
+      type: "application/xml",
+      get children() {
+        return _tmpl$4();
+      }
+    }), null);
+    return _el$5;
+  })(), (() => {
+    var _el$8 = _tmpl$6(),
+      _el$9 = _el$8.firstChild,
+      _el$0 = _el$9.nextSibling;
+    _el$0.$$click = () => props.add([], false, true);
+    return _el$8;
+  })(), (() => {
+    var _el$1 = _tmpl$7(),
+      _el$10 = _el$1.firstChild;
+    _el$1.addEventListener("dragleave", () => setState({
+      drag: false
+    }));
+    _el$1.addEventListener("dragover", event => {
+      event.preventDefault();
+      setState({
+        drag: true
+      });
+    });
+    _el$1.addEventListener("drop", event => {
+      event.preventDefault();
+      importFiles(event.dataTransfer.files);
+    });
+    insert(_el$10, () => state.error || (state.success ? 'Successfully imported OPML' : 'Drop opml here to import'));
+    createRenderEffect(_$p => style(_el$10, `color: ${state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'}; border: 2px dashed; margin: 1.5em 0; padding: 1.5em; text-align: center; border-radius: 5px; width: 100%`, _$p));
+    return _el$1;
+  })()];
+};
 delegateEvents(["click"]);
 
 var _tmpl$$a = /*#__PURE__*/template(`<a class=github-corner><svg width=80 height=80 viewBox="0 0 250 250"><path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path><path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2"fill=currentColor class=octo-arm style="transform-origin:130px 106px"></path><path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z"fill=currentColor class=octo-body></path></svg><style>.github-corner:hover .octo-arm\{animation:octocat-wave 560ms ease-in-out}@keyframes octocat-wave\{0%,100%\{transform:rotate(0)}20%,60%\{transform:rotate(-25deg)}40%,80%\{transform:rotate(10deg)}}@media (max-width:500px)\{.github-corner:hover .octo-arm\{animation:none}.github-corner .octo-arm\{animation:octocat-wave 560ms ease-in-out}}`);
@@ -1682,9 +1691,9 @@ const Favicon = ({
 var _tmpl$$6 = /*#__PURE__*/template(`<button class="shadow hover"><span><span class="icon fa fa-tags"></span></span><span>`),
   _tmpl$2$2 = /*#__PURE__*/template(`<button class="shadow hover"><span class=overflow></span><span class=show></span><a class="hide fa fa-pencil">`),
   _tmpl$3$1 = /*#__PURE__*/template(`<aside><button class=shadow><span class="fa fa-rss icon"></span>Subscribe</button><nav class="grow overflow spread"></nav><footer><button title="switch theme"><span class="fa fa-adjust"></span></button><button title=settings><span>`);
-const tags = feeds => feeds.flatMap(feed => feed.tags).filter((value, index, self) => self.indexOf(value) === index).map(name => ({
-  name: name,
-  urls: feeds.filter(feed => feed.tags.includes(name)).map(feed => feed.url)
+const tags = feeds => [...new Set(feeds.flatMap(feed => feed.tags ?? []))].map(name => ({
+  name,
+  urls: feeds.filter(feed => feed.tags?.includes(name)).map(feed => feed.url)
 })).filter(tag => tag.urls.length > 1);
 const size = (articles, read) => (articles || []).filter(article => !read[article.id]).length;
 const Category = props => (() => {
@@ -1692,7 +1701,7 @@ const Category = props => (() => {
     _el$2 = _el$.firstChild;
     _el$2.firstChild;
     var _el$4 = _el$2.nextSibling;
-  addEventListener(_el$, "click", props.select, true);
+  addEventListener(_el$, "click", props.select);
   insert(_el$2, () => props.title, null);
   insert(_el$4, () => props.count || '');
   createRenderEffect(() => _el$.classList.toggle("selected", !!props.selected));
@@ -1703,7 +1712,7 @@ const MenuItem = props => (() => {
     _el$6 = _el$5.firstChild,
     _el$7 = _el$6.nextSibling,
     _el$8 = _el$7.nextSibling;
-  addEventListener(_el$5, "click", props.select, true);
+  addEventListener(_el$5, "click", props.select);
   insert(_el$6, createComponent(Favicon, {
     get src() {
       return props.url;
@@ -1711,7 +1720,7 @@ const MenuItem = props => (() => {
   }), null);
   insert(_el$6, () => props.title, null);
   insert(_el$7, () => props.count || '');
-  addEventListener(_el$8, "click", props.edit, true);
+  addEventListener(_el$8, "click", props.edit);
   createRenderEffect(() => _el$5.classList.toggle("selected", !!props.selected));
   return _el$5;
 })();
@@ -1729,7 +1738,7 @@ const Menu = props => (() => {
       return [{
         name: "all feeds",
         urls: props.feeds.map(feed => feed.url)
-      }].concat(tags(props.feeds));
+      }, ...tags(props.feeds)];
     },
     children: category => createComponent(Category, {
       get title() {
@@ -1794,7 +1803,7 @@ const Header = props => (() => {
     _el$7 = _el$6.nextSibling,
     _el$8 = _el$7.nextSibling;
   _el$4.$$input = event => props.search(event.target.value.toLowerCase());
-  addEventListener(_el$6, "click", props.markall, true);
+  addEventListener(_el$6, "click", props.markall);
   _el$7.$$click = () => props.set({
     showread: !props.showread
   });
@@ -1819,7 +1828,7 @@ var _tmpl$$4 = /*#__PURE__*/template(`<dialog open><main class="dark spread"styl
 const values = () => [{
   title: document.querySelector('#title').value,
   url: document.querySelector('#url').value,
-  tags: document.querySelector('#tags').value.split(', ').filter(tag => tag)
+  tags: document.querySelector('#tags').value.split(', ').filter(Boolean)
 }];
 const Edit = props => (() => {
   var _el$ = _tmpl$$4(),
@@ -1844,7 +1853,7 @@ const Edit = props => (() => {
   _el$12.$$click = () => props.replace(values(), props.old);
   createRenderEffect(() => _el$5.value = props.old.title || '');
   createRenderEffect(() => _el$7.value = props.old.url || '');
-  createRenderEffect(() => _el$9.value = props.old.tags ? props.old.tags.join(', ') : '');
+  createRenderEffect(() => _el$9.value = props.old.tags?.join(', ') ?? '');
   return _el$;
 })();
 delegateEvents(["click"]);
@@ -1870,9 +1879,9 @@ const units = [{
   name: 'minute'
 }];
 const toRelative = time => {
-  const delta = new Date() - time;
+  const delta = Date.now() - time;
   const diff = Math.abs(delta);
-  const unit = units.find(unit => diff > unit.count) || units[units.length - 1];
+  const unit = units.find(unit => diff > unit.count) ?? units.at(-1);
   const value = Math.round(diff / unit.count) || 'less than a';
   const str = value + '\u00A0' + unit.name + (value > 1 ? 's' : '');
   return delta > 0 ? str + '\u00A0ago' : 'in\u00A0' + str;
@@ -1965,7 +1974,10 @@ const background = props => {
   if (props.searching) return 'Nothing found ...';
   return 'No new articles available';
 };
-const articles = props => props.selected.flatMap(feed => props.articles[feed] || []).filter(props.searching ? article => ['title', 'author', 'content'].some(prop => (article[prop] || '').toLowerCase().includes(props.searching)) : !props.settings.showread ? article => !props.read[article.id] : () => true).sort((a, b) => b.date - a.date);
+const articles = props => props.selected.flatMap(feed => props.articles[feed] || []).filter(article => {
+  if (props.searching) return ['title', 'author', 'content'].some(key => article[key]?.toLowerCase().includes(props.searching));
+  return props.settings.showread || !props.read[article.id];
+}).sort((a, b) => b.date - a.date);
 const Articles = props => (() => {
   var _el$2 = _tmpl$2();
   insert(_el$2, createComponent(For, {
@@ -2036,6 +2048,21 @@ const App = props => [createComponent(Show, {
 })()];
 
 const [state, setState] = createStore(api.init());
+async function fetchFeed(feed) {
+  try {
+    const items = await api.articles(feed.url);
+    const articles = items.slice(0, state.settings.load);
+    const previous = state.articles[feed.url];
+    if (previous && state.settings.notify) {
+      const seen = new Set(previous.map(article => article.id));
+      api.notify(feed, articles.filter(article => !seen.has(article.id)));
+    }
+    setState('articles', feed.url, articles);
+    return articles;
+  } catch {
+    return [];
+  }
+}
 const actions = {
   select: selected => setState({
     selected
@@ -2057,7 +2084,7 @@ const actions = {
     api.save('settings', state.settings).catch(actions.throwerror);
   },
   replace: (updated, old, discard) => {
-    const feeds = discard ? updated : updated.concat(state.feeds.filter(feed => feed !== old)).filter((feed, index, self) => self.map(feed => feed.url).indexOf(feed.url) === index);
+    const feeds = discard ? updated : [...updated, ...state.feeds.filter(feed => feed !== old)].filter((feed, index, all) => all.findIndex(other => other.url === feed.url) === index);
     setState({
       feeds,
       editing: false,
@@ -2071,30 +2098,29 @@ const actions = {
     api.save('read', state.read).catch(actions.throwerror);
   },
   markall: () => {
-    (state.selected || state.feeds.map(feed => feed.url)).flatMap(url => state.articles[url]).forEach(article => setState('read', article.id, 1));
+    const selected = state.selected || state.feeds.map(feed => feed.url);
+    for (const article of selected.flatMap(url => state.articles[url] ?? [])) setState('read', article.id, 1);
     api.save('read', state.read).catch(actions.throwerror);
   },
-  fetch: () => Promise.all(state.feeds.map(feed => api.articles(feed.url).then(articles => articles.slice(0, state.settings.load)).then(articles => {
-    if (articles[feed.url] && state.settings.notify) api.notify(feed, articles.filter(article => state.articles[feed.url].every(current => current.id !== article.id)));
-    setState('articles', feed.url, articles);
-    return articles;
-  }).catch(error => [])))
+  fetch: () => Promise.all(state.feeds.map(fetchFeed))
 };
-api.load().then(updated => {
-  setState(updated);
-  actions.fetch().then(articles => {
-    if (!api.rss2json) setState('read', Object.fromEntries(articles.flat().filter(article => state.read[article.id]).map(article => [article.id, 1])));
-    setState({
-      loading: false
-    });
-    setInterval(actions.fetch, 60000 * state.settings.frequency);
-  });
-}).catch(error => {
+async function start() {
+  setState(await api.load());
+  const articles = await actions.fetch();
+  if (!api.rss2json) setState('read', Object.fromEntries(articles.flat().filter(({
+    id
+  }) => state.read[id]).map(({
+    id
+  }) => [id, 1])));
   setState({
-    error,
-    configuring: 'Login'
+    loading: false
   });
-});
+  setInterval(actions.fetch, 60_000 * state.settings.frequency);
+}
+start().catch(error => setState({
+  error,
+  configuring: 'Login'
+}));
 window.onpagehide = () => {
   if (api.rss2json) api.save('articles', state.settings.cache ? state.articles : {}).catch(actions.throwerror);else localStorage.setItem('state', state.settings.cache ? JSON.stringify(state) : '');
 };

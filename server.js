@@ -7,36 +7,42 @@ const feedapi = require('./feedapi.js');
 const users = require('./users.json');
 
 const app = express();
-
-storage.init();
-
 app.use(compression());
-
 app.use('/', express.static('./public'));
+app.use('/api/', bodyParser.json(), basicAuth({users}));
 
-app.use('/api/', bodyParser.json());
-app.use('/api/', basicAuth({users: users}));
-app.use('/api/', function (req, res, next) {
-  storage.getItem(req.auth.user).then(function (user) {
-    req.user = user || {};
-    next();
+// Each account is a single stored object. Serialize its reads and writes.
+const pending = new Map();
+const withAccount = handler => (req, res) => {
+  const name = req.auth.user;
+  const previous = pending.get(name) ?? Promise.resolve();
+  const request = previous.then(async () => {
+    const account = await storage.getItem(name) ?? {};
+    await handler(req, res, account);
   });
-  res.on('finish', function () {
-    storage.setItem(req.auth.user, req.user);
-  });
-});
+  pending.set(name, request.catch(() => {}));
+  return request;
+};
 
-app.get('/api/', function (req, res) {
-  res.json(req.user);
-});
+app.get('/api/', withAccount((req, res, account) => {
+  res.json(account);
+}));
 
-app.put('/api/:key', function (req, res) {
-  req.user[req.params.key] = req.body;
+app.put('/api/:key', withAccount(async (req, res, account) => {
+  await storage.setItem(req.auth.user, {...account, [req.params.key]: req.body});
   res.send('success');
-});
+}));
 
 app.get('/feed/:url', feedapi);
 
-app.listen(process.argv[2] || process.env.PORT || 8080, function () {
-  console.log('Listening on port ' + this.address().port);
+async function start() {
+  await storage.init();
+  const server = app.listen(process.argv[2] || process.env.PORT || 8080, () => {
+    console.log(`Listening on port ${server.address().port}`);
+  });
+}
+
+start().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
 });

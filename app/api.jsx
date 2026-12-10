@@ -13,22 +13,27 @@ const login = (name, password) => {
   location.assign('');
 };
 
-const check = response => response.ok ? response : Promise.reject({
-  message: `Could not connect to backend: ${response.status} ${response.statusText}`,
-  status: response.status
-});
-
-const query = (url, body) => fetch(url, {
-  headers: {
-    'Authorization': `Basic ${btoa(user.name + ':' + user.password)}`,
-    'Content-Type': 'application/json'
-  },
-  method: body ? 'PUT' : 'GET',
-  body: JSON.stringify(body)
-});
+const query = async (url, body) => {
+  const response = await fetch(url, {
+    headers: {
+      Authorization: `Basic ${btoa(user.name + ':' + user.password)}`,
+      'Content-Type': 'application/json'
+    },
+    method: body === undefined ? 'GET' : 'PUT',
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) throw {
+    message: `Could not connect to backend: ${response.status} ${response.statusText}`,
+    status: response.status
+  };
+  return response;
+};
 
 const load = async () => {
-  if (!rss2json) return query('api/').then(check).then(response => response.json());
+  if (!rss2json) {
+    const response = await query('api/');
+    return response.json();
+  }
   const state = {};
   for (const key of ['feeds', 'read', 'settings', 'articles']) {
     const value = localStorage.getItem('rss2json.' + key);
@@ -39,27 +44,29 @@ const load = async () => {
 
 const save = async (param, value) => {
   if (rss2json) localStorage.setItem('rss2json.' + param, JSON.stringify(value));
-  else await query(`api/${param}/`, value).then(check);
+  else await query(`api/${param}/`, value);
 };
 
-const articles = url => fetch((rss2json ? 'https://api.rss2json.com/v1/api.json?rss_url=' : 'feed/') + encodeURIComponent(url))
-  .then(response => response.ok ? response : Promise.reject(`Connection failed: Could not load articles from ${url}`))
-  .then(response => response.json())
-  .then(data => rss2json ? parseRss2json(data, url) : data)
-  .then(data => data.sort((a, b) => b.date - a.date));
+const articles = async url => {
+  const endpoint = rss2json ? 'https://api.rss2json.com/v1/api.json?rss_url=' : 'feed/';
+  const response = await fetch(endpoint + encodeURIComponent(url));
+  if (!response.ok) throw new Error(`Connection failed: Could not load articles from ${url}`);
+  const data = await response.json();
+  const items = rss2json ? await parseRss2json(data, url) : data;
+  return items.sort((a, b) => b.date - a.date);
+};
 
 const notify = (feed, articles) => {
-  const message = {
-    title: `${feed.title}: ${articles.length} new article` + articles.length === 1 ? '' : 's',
+  if (!articles.length || !document.hidden || window.Notification?.permission !== 'granted') return;
+  new Notification(`${feed.title}: ${articles.length} new article${articles.length === 1 ? '' : 's'}`, {
     body: articles.map(article => article.title).join('\n'),
     icon: `https://${feed.url.split('/')[2]}/favicon.ico`
-  };
-  if (articles.length && document.hidden && Notification.permission === 'granted')
-    new Notification(message.title, message);
+  });
 };
 
 const init = () => {
-  let state = {
+  const cached = !rss2json && localStorage.getItem('state');
+  const state = cached ? JSON.parse(cached) : {
     feeds: [],
     read: {},
     articles: {},
@@ -75,13 +82,7 @@ const init = () => {
     }
   };
 
-  if (!rss2json && localStorage.getItem('state'))
-    state = JSON.parse(localStorage.getItem('state'));
-
-  state.loading = true;
-  state.error = false;
-
-  return state;
+  return {...state, loading: true, error: false};
 };
 
 export default {rss2json, toggleBackend, user, login, load, save, articles, notify, init};

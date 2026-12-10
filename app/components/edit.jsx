@@ -1,7 +1,7 @@
 const values = () => [{
   title: document.querySelector('#title').value,
   url: document.querySelector('#url').value,
-  tags: document.querySelector('#tags').value.split(', ').filter(tag => tag)
+  tags: document.querySelector('#tags').value.split(', ').filter(Boolean)
 }];
 
 const Edit = props =>
@@ -10,7 +10,7 @@ const Edit = props =>
       <h2>{props.old.title || 'Subscribe'}</h2>
       <div><input className="grow" id="title" placeholder="Title" type="text" value={props.old.title || ''} /></div>
       <div><input className="grow" id="url" placeholder="Link" type="url" value={props.old.url || ''} /></div>
-      <div><input className="grow" id="tags" placeholder="Tags" type="text" value={props.old.tags ? props.old.tags.join(', ') : ''} /></div>
+      <div><input className="grow" id="tags" placeholder="Tags" type="text" value={props.old.tags?.join(', ') ?? ''} /></div>
       <div>
         <button className="red" onClick={() => props.replace([], props.old)}><span className="icon fa fa-trash" />Delete</button>
         <span>

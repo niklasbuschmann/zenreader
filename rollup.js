@@ -18,9 +18,9 @@ rollup.watch({
     }),
     resolve.nodeResolve()
   ]
-}).on('event', function (event) {
-  if (event.code === 'ERROR')
-    console.log(event);
-  if (event.code === 'BUNDLE_END')
-    console.log('Done building ' + event.input + ' after ' + event.duration + ' ms');
+}).on('event', ({code, error, input, duration}) => {
+  if (code === 'ERROR')
+    console.error(error);
+  if (code === 'BUNDLE_END')
+    console.log(`Done building ${input} after ${duration} ms`);
 });

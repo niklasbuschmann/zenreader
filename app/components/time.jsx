@@ -8,9 +8,9 @@ const units = [
 ];
 
 const toRelative = time => {
-  const delta = new Date() - time;
+  const delta = Date.now() - time;
   const diff = Math.abs(delta);
-  const unit = units.find(unit => diff > unit.count) || units[units.length - 1];
+  const unit = units.find(unit => diff > unit.count) ?? units.at(-1);
   const value = Math.round(diff / unit.count) || 'less than a';
   const str = value + '\u00A0' + unit.name + (value > 1 ? 's' : '');
   return (delta > 0 ? str + '\u00A0ago' : 'in\u00A0' + str);

@@ -8,14 +8,13 @@ const stringify = (title, feeds) =>
   </body>
 </opml>`;
 
-const outlines = xml => Array.from(new DOMParser().parseFromString(xml, 'text/xml').querySelectorAll('outline'))
-
-const parse = xml => outlines(xml)
-  .filter(element => element.getAttribute('xmlUrl'))
-  .map(element => ({
+const parse = xml => {
+  const doc = new DOMParser().parseFromString(xml, 'text/xml');
+  return Array.from(doc.querySelectorAll('outline[xmlUrl]'), element => ({
     title: element.getAttribute('title') || element.getAttribute('text'),
     url: element.getAttribute('xmlUrl'),
     tags: []
-  }));
+  })).filter(feed => feed.url);
+};
 
 export {stringify, parse};
