@@ -34,9 +34,11 @@ const actions = {
     api.save('settings', state.settings).catch(actions.throwerror);
   },
   replace: (updated, old, discard) => {
-    const feeds = discard ? updated : [...updated, ...state.feeds.filter(feed => feed !== old)]
-      .filter((feed, index, all) => all.findIndex(other => other.url === feed.url) === index);
-    setState({feeds, editing: false, selected: false});
+    setState({
+      editing: false,
+      selected: false,
+      feeds: discard ? updated : updated.concat(state.feeds.filter(feed => feed !== old)).filter((feed, index, all) => all.findIndex(other => other.url === feed.url) === index)
+    });
     api.save('feeds', state.feeds).catch(actions.throwerror);
     actions.fetch();
   },
