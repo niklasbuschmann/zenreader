@@ -1254,8 +1254,8 @@ var api = {
 };
 
 var _tmpl$$e = /*#__PURE__*/template(`<h2>Login`),
-  _tmpl$2$9 = /*#__PURE__*/template(`<div>Use rss2json<button aria-label="Use rss2json"><span>`),
-  _tmpl$3$4 = /*#__PURE__*/template(`<div>`),
+  _tmpl$2$a = /*#__PURE__*/template(`<div>Use rss2json<button aria-label="Use rss2json"><span>`),
+  _tmpl$3$5 = /*#__PURE__*/template(`<div>`),
   _tmpl$4$2 = /*#__PURE__*/template(`<div><input id=email type=text placeholder=Username style=width:inherit;text-align:inherit>`),
   _tmpl$5$2 = /*#__PURE__*/template(`<div><input id=password type=password placeholder=Password style=width:inherit;text-align:inherit>`),
   _tmpl$6$2 = /*#__PURE__*/template(`<div><button title=Login style=width:inherit><span class="icon fa fa-sign-in"></span><span>Login`);
@@ -1266,7 +1266,7 @@ const message = error => {
   return 'Please log in to continue';
 };
 const Login = props => [_tmpl$$e(), (() => {
-  var _el$2 = _tmpl$2$9(),
+  var _el$2 = _tmpl$2$a(),
     _el$3 = _el$2.firstChild,
     _el$4 = _el$3.nextSibling,
     _el$5 = _el$4.firstChild;
@@ -1283,7 +1283,7 @@ const Login = props => [_tmpl$$e(), (() => {
   });
   return _el$2;
 })(), (() => {
-  var _el$6 = _tmpl$3$4();
+  var _el$6 = _tmpl$3$5();
   insert(_el$6, () => message(props.error));
   createRenderEffect(_$p => style(_el$6, `border-radius: 5px; padding: 1em 1.5em; background: ${!props.error || props.error.status === 401 ? '#46f' : '#f24'}`, _$p));
   return _el$6;
@@ -1313,13 +1313,13 @@ const Login = props => [_tmpl$$e(), (() => {
 delegateEvents(["click"]);
 
 var _tmpl$$d = /*#__PURE__*/template(`<h2>Settings`),
-  _tmpl$2$8 = /*#__PURE__*/template(`<div>Articles per feed<input type=text min=1 max=200>`),
-  _tmpl$3$3 = /*#__PURE__*/template(`<div>Update interval (minutes)<input type=text min=1 max=60>`),
+  _tmpl$2$9 = /*#__PURE__*/template(`<div>Articles per feed<input type=text min=1 max=200>`),
+  _tmpl$3$4 = /*#__PURE__*/template(`<div>Update interval (minutes)<input type=text min=1 max=60>`),
   _tmpl$4$1 = /*#__PURE__*/template(`<div><button><span>`),
   _tmpl$5$1 = /*#__PURE__*/template(`<div>Use cache<button><span>`),
   _tmpl$6$1 = /*#__PURE__*/template(`<div>Dark menu<button><span>`);
 const General = props => [_tmpl$$d(), (() => {
-  var _el$2 = _tmpl$2$8(),
+  var _el$2 = _tmpl$2$9(),
     _el$3 = _el$2.firstChild,
     _el$4 = _el$3.nextSibling;
   _el$4.addEventListener("change", event => props.set({
@@ -1328,7 +1328,7 @@ const General = props => [_tmpl$$d(), (() => {
   createRenderEffect(() => _el$4.value = props.settings.load);
   return _el$2;
 })(), (() => {
-  var _el$5 = _tmpl$3$3(),
+  var _el$5 = _tmpl$3$4(),
     _el$6 = _el$5.firstChild,
     _el$7 = _el$6.nextSibling;
   _el$7.addEventListener("change", event => props.set({
@@ -1390,7 +1390,7 @@ const parse = xml => {
 };
 
 var _tmpl$$c = /*#__PURE__*/template(`<span><a style=display:none>`),
-  _tmpl$2$7 = /*#__PURE__*/template(`<span><input type=file style=display:none>`);
+  _tmpl$2$8 = /*#__PURE__*/template(`<span><input type=file style=display:none>`);
 const objectUrl = (content, type = 'text/plain') => URL.createObjectURL(new Blob([content], {
   type
 }));
@@ -1420,7 +1420,7 @@ const Output = props => (() => {
   return _el$;
 })();
 const Input = props => (() => {
-  var _el$3 = _tmpl$2$7(),
+  var _el$3 = _tmpl$2$8(),
     _el$4 = _el$3.firstChild;
   _el$3.$$click = event => event.currentTarget.firstChild.click();
   _el$4.addEventListener("change", event => props.onFiles(event.currentTarget.files));
@@ -1440,8 +1440,8 @@ const Input = props => (() => {
 delegateEvents(["click"]);
 
 var _tmpl$$b = /*#__PURE__*/template(`<h2>Import / Export`),
-  _tmpl$2$6 = /*#__PURE__*/template(`<button class=blue title="import OPML"><span class="fa fa-upload">`),
-  _tmpl$3$2 = /*#__PURE__*/template(`<div>Import OPML`),
+  _tmpl$2$7 = /*#__PURE__*/template(`<button class=blue title="import OPML"><span class="fa fa-upload">`),
+  _tmpl$3$3 = /*#__PURE__*/template(`<div>Import OPML`),
   _tmpl$4 = /*#__PURE__*/template(`<button class=blue title="export OPML"><span class="fa fa-download">`),
   _tmpl$5 = /*#__PURE__*/template(`<div>Export OPML`),
   _tmpl$6 = /*#__PURE__*/template(`<div>Delete Feeds <button class=red title="Delete feeds"><span class="fa fa-trash">`),
@@ -1475,12 +1475,12 @@ const Feeds = props => {
     }
   };
   return [_tmpl$$b(), (() => {
-    var _el$2 = _tmpl$3$2();
+    var _el$2 = _tmpl$3$3();
       _el$2.firstChild;
     insert(_el$2, createComponent(Input, {
       onFiles: importFiles,
       get children() {
-        return _tmpl$2$6();
+        return _tmpl$2$7();
       }
     }), null);
     return _el$2;
@@ -1543,15 +1543,15 @@ const Github = props => (() => {
 })();
 
 var _tmpl$$9 = /*#__PURE__*/template(`<header class=grow style=font-size:2em><h2><a href=https://github.com/niklasbuschmann/zenreader target=_blank>Zen Reader`),
-  _tmpl$2$5 = /*#__PURE__*/template(`<div><span><span class="fa fa-code"></span>&numsp;with&numsp;<b style=color:#f45>&lt;3</b></span><span>Niklas Buschmann</span><span>2015-2025`);
+  _tmpl$2$6 = /*#__PURE__*/template(`<div><span><span class="fa fa-code"></span>&numsp;with&numsp;<b style=color:#f45>&lt;3</b></span><span>Niklas Buschmann</span><span>2015-2025`);
 const About = props => [createComponent(Github, {
   background: "#46f",
   color: "white",
   repo: "niklasbuschmann/zenreader"
-}), _tmpl$$9(), _tmpl$2$5()];
+}), _tmpl$$9(), _tmpl$2$6()];
 
 var _tmpl$$8 = /*#__PURE__*/template(`<button class=red style=color:inherit><span class="fa fa-power-off icon"></span>Logout`),
-  _tmpl$2$4 = /*#__PURE__*/template(`<dialog open><div class="dark settings overflow"style=width:47em;height:27em><aside><nav class=grow><button><span class="icon fa fa-user-circle"></span>Login</button><button><span class="icon fa fa-wrench"></span>General</button><button><span class="icon fa fa-rss"></span>Feeds</button><button><span class="icon fa fa-terminal"></span>About</button></nav></aside><main class=spread style=position:relative>`);
+  _tmpl$2$5 = /*#__PURE__*/template(`<dialog open><div class="dark settings overflow"style=width:47em;height:27em><aside><nav class=grow><button><span class="icon fa fa-user-circle"></span>Login</button><button><span class="icon fa fa-wrench"></span>General</button><button><span class="icon fa fa-rss"></span>Feeds</button><button><span class="icon fa fa-terminal"></span>About</button></nav></aside><main class=spread style=position:relative>`);
 const nuke = () => {
   window.onpagehide = null;
   window.localStorage.removeItem('state');
@@ -1562,7 +1562,7 @@ const nuke = () => {
   window.location.assign('');
 };
 const Settings = props => (() => {
-  var _el$ = _tmpl$2$4(),
+  var _el$ = _tmpl$2$5(),
     _el$2 = _el$.firstChild,
     _el$3 = _el$2.firstChild,
     _el$4 = _el$3.firstChild,
@@ -1672,7 +1672,7 @@ const Settings = props => (() => {
 delegateEvents(["click"]);
 
 var _tmpl$$7 = /*#__PURE__*/template(`<span class="icon fa fa-globe">`),
-  _tmpl$2$3 = /*#__PURE__*/template(`<img class=icon>`);
+  _tmpl$2$4 = /*#__PURE__*/template(`<img class=icon>`);
 const noicon = new Set();
 const url = url => `https://${url.split('/')[2]}/favicon.ico`;
 const handle = event => {
@@ -1682,15 +1682,15 @@ const handle = event => {
 const Favicon = ({
   src
 }) => noicon.has(url(src)) ? _tmpl$$7() : (() => {
-  var _el$2 = _tmpl$2$3();
+  var _el$2 = _tmpl$2$4();
   _el$2.addEventListener("error", handle);
   createRenderEffect(() => setAttribute(_el$2, "src", url(src)));
   return _el$2;
 })();
 
 var _tmpl$$6 = /*#__PURE__*/template(`<button class="shadow hover"><span><span class="icon fa fa-tags"></span></span><span>`),
-  _tmpl$2$2 = /*#__PURE__*/template(`<button class="shadow hover"><span class=overflow></span><span class=show></span><a class="hide fa fa-pencil">`),
-  _tmpl$3$1 = /*#__PURE__*/template(`<aside><button class=shadow><span class="fa fa-rss icon"></span>Subscribe</button><nav class="grow overflow spread"></nav><footer><button title="switch theme"><span class="fa fa-adjust"></span></button><button title=settings><span>`);
+  _tmpl$2$3 = /*#__PURE__*/template(`<button class="shadow hover"><span class=overflow></span><span class=show></span><a class="hide fa fa-pencil">`),
+  _tmpl$3$2 = /*#__PURE__*/template(`<aside><button class=shadow><span class="fa fa-rss icon"></span>Subscribe</button><nav class="grow overflow spread"></nav><footer><button title="switch theme"><span class="fa fa-adjust"></span></button><button title=settings><span>`);
 const tags = feeds => [...new Set(feeds.flatMap(feed => feed.tags ?? []))].map(name => ({
   name,
   urls: feeds.filter(feed => feed.tags?.includes(name)).map(feed => feed.url)
@@ -1708,7 +1708,7 @@ const Category = props => (() => {
   return _el$;
 })();
 const MenuItem = props => (() => {
-  var _el$5 = _tmpl$2$2(),
+  var _el$5 = _tmpl$2$3(),
     _el$6 = _el$5.firstChild,
     _el$7 = _el$6.nextSibling,
     _el$8 = _el$7.nextSibling;
@@ -1725,7 +1725,7 @@ const MenuItem = props => (() => {
   return _el$5;
 })();
 const Menu = props => (() => {
-  var _el$9 = _tmpl$3$1(),
+  var _el$9 = _tmpl$3$2(),
     _el$0 = _el$9.firstChild,
     _el$1 = _el$0.nextSibling,
     _el$10 = _el$1.nextSibling,
@@ -1738,7 +1738,7 @@ const Menu = props => (() => {
       return [{
         name: "all feeds",
         urls: props.feeds.map(feed => feed.url)
-      }, ...tags(props.feeds)];
+      }].concat(tags(props.feeds));
     },
     children: category => createComponent(Category, {
       get title() {
@@ -1824,7 +1824,9 @@ const Header = props => (() => {
 })();
 delegateEvents(["input", "click"]);
 
-var _tmpl$$4 = /*#__PURE__*/template(`<dialog open><main class="dark spread"style=width:35em><h2></h2><div><input class=grow id=title placeholder=Title type=text></div><div><input class=grow id=url placeholder=Link type=url></div><div><input class=grow id=tags placeholder=Tags type=text></div><div><button class=red><span class="icon fa fa-trash"></span>Delete</button><span><button class=blue style="margin:1.5em 1em"><span class="icon fa fa-times-circle"></span>Cancel</button><button class=green><span class="icon fa fa-floppy-o"></span>Save`);
+var _tmpl$$4 = /*#__PURE__*/template(`<dialog open><main class="dark spread"style=width:35em><h2></h2><div><input class=grow id=title placeholder=Title type=text></div><div><input class=grow id=url placeholder=Link type=url></div><div><input class=grow id=tags placeholder=Tags type=text></div><div><button class=blue style="margin:1.5em 0"><span class="icon fa fa-floppy-o"></span>Save`),
+  _tmpl$2$2 = /*#__PURE__*/template(`<button class=red><span class="icon fa fa-trash"></span>Delete`),
+  _tmpl$3$1 = /*#__PURE__*/template(`<span>`);
 const values = () => [{
   title: document.querySelector('#title').value,
   url: document.querySelector('#url').value,
@@ -1841,16 +1843,19 @@ const Edit = props => (() => {
     _el$8 = _el$6.nextSibling,
     _el$9 = _el$8.firstChild,
     _el$0 = _el$8.nextSibling,
-    _el$1 = _el$0.firstChild,
-    _el$10 = _el$1.nextSibling,
-    _el$11 = _el$10.firstChild,
-    _el$12 = _el$11.nextSibling;
+    _el$1 = _el$0.firstChild;
   _el$.$$click = () => props.replace([]);
   _el$2.$$click = event => event.stopPropagation();
   insert(_el$3, () => props.old.title || 'Subscribe');
-  _el$1.$$click = () => props.replace([], props.old);
-  _el$11.$$click = () => props.replace([]);
-  _el$12.$$click = () => props.replace(values(), props.old);
+  insert(_el$0, (() => {
+    var _c$ = memo(() => !!props.old.title);
+    return () => _c$() ? (() => {
+      var _el$10 = _tmpl$2$2();
+      _el$10.$$click = () => props.replace([], props.old);
+      return _el$10;
+    })() : _tmpl$3$1();
+  })(), _el$1);
+  _el$1.$$click = () => props.replace(values(), props.old);
   createRenderEffect(() => _el$5.value = props.old.title || '');
   createRenderEffect(() => _el$7.value = props.old.url || '');
   createRenderEffect(() => _el$9.value = props.old.tags?.join(', ') ?? '');
@@ -1961,7 +1966,7 @@ delegateEvents(["click"]);
 
 var _tmpl$$1 = /*#__PURE__*/template(`<a>`),
   _tmpl$2 = /*#__PURE__*/template(`<div class="overflow grow">`),
-  _tmpl$3 = /*#__PURE__*/template(`<h2 style=text-align:center>`);
+  _tmpl$3 = /*#__PURE__*/template(`<h1 class=serif>`);
 const background = props => {
   if (!props.feeds.length) return 'Welcome';
   if (props.loading) return 'Loading ...';
@@ -2084,11 +2089,10 @@ const actions = {
     api.save('settings', state.settings).catch(actions.throwerror);
   },
   replace: (updated, old, discard) => {
-    const feeds = discard ? updated : [...updated, ...state.feeds.filter(feed => feed !== old)].filter((feed, index, all) => all.findIndex(other => other.url === feed.url) === index);
     setState({
-      feeds,
       editing: false,
-      selected: false
+      selected: false,
+      feeds: discard ? updated : updated.concat(state.feeds.filter(feed => feed !== old)).filter((feed, index, all) => all.findIndex(other => other.url === feed.url) === index)
     });
     api.save('feeds', state.feeds).catch(actions.throwerror);
     actions.fetch();

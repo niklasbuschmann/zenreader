@@ -179,6 +179,11 @@ strong, b {
   -webkit-font-smoothing: antialiased;
 }
 
+.serif {
+  font: 2em/2 Georgia, serif;
+  text-align: center;
+}
+
 .dark {
   background: #1c1d26;
   color: #ffffff;

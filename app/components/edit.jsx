@@ -12,11 +12,8 @@ const Edit = props =>
       <div><input className="grow" id="url" placeholder="Link" type="url" value={props.old.url || ''} /></div>
       <div><input className="grow" id="tags" placeholder="Tags" type="text" value={props.old.tags?.join(', ') ?? ''} /></div>
       <div>
-        <button className="red" onClick={() => props.replace([], props.old)}><span className="icon fa fa-trash" />Delete</button>
-        <span>
-          <button className="blue" onClick={() => props.replace([])} style="margin: 1.5em 1em"><span className="icon fa fa-times-circle" />Cancel</button>
-          <button className="green" onClick={() => props.replace(values(), props.old)}><span className="icon fa fa-floppy-o" />Save</button>
-        </span>
+        {props.old.title ? <button className="red" onClick={() => props.replace([], props.old)}><span className="icon fa fa-trash" />Delete</button> : <span />}
+        <button style="margin: 1.5em 0" className="blue" onClick={() => props.replace(values(), props.old)}><span className="icon fa fa-floppy-o" />Save</button>
       </div>
     </main>
   </dialog>

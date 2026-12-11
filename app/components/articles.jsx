@@ -23,7 +23,7 @@ const articles = props => props.selected
 
 const Articles = props =>
   <div className="overflow grow">
-    <For each={articles(props)} fallback={<h2 style="text-align: center">{background(props)}</h2>}>
+    <For each={articles(props)} fallback={<h1 class="serif">{background(props)}</h1>}>
       {article => <Article article={article} isread={props.read[article.id]} open={props.settings.layout} mark={props.mark} />}
     </For>
   </div>
