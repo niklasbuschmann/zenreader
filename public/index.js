@@ -1259,7 +1259,7 @@ var _tmpl$$8 = /*#__PURE__*/template(`<p><b>Articles per feed</b><input type=num
   _tmpl$2$5 = /*#__PURE__*/template(`<small>`),
   _tmpl$3$3 = /*#__PURE__*/template(`<p><b>Notifications</b><input type=checkbox switch>`),
   _tmpl$4 = /*#__PURE__*/template(`<p><b>Dark sidebar</b><input type=checkbox switch>`),
-  _tmpl$5 = /*#__PURE__*/template(`<label class=import><input type=file multiple aria-label="Import OPML"><span role=status>`),
+  _tmpl$5 = /*#__PURE__*/template(`<label class=import><input type=file multiple aria-label="Import OPML"style=display:none><span>`),
   _tmpl$6 = /*#__PURE__*/template(`<p>`),
   _tmpl$7 = /*#__PURE__*/template(`<h3>Login`),
   _tmpl$8 = /*#__PURE__*/template(`<form style="margin:2em 0"><input name=username autocomplete=username placeholder=username autofocus required><input name=password type=password placeholder=password autocomplete=current-password><button type=submit style=line-height:2em>Sign in`),
@@ -1336,14 +1336,9 @@ const General = props => {
     return _el$8;
   })()];
 };
-const download = feeds => {
-  const blob = new Blob([stringify('Zen Reader export', feeds)], {
-    type: 'application/xml'
-  });
-  const url = URL.createObjectURL(blob);
-  onCleanup(() => URL.revokeObjectURL(url));
-  return url;
-};
+const download = feeds => URL.createObjectURL(new Blob([stringify('Zen Reader export', feeds)], {
+  type: 'application/xml'
+}));
 const Feeds = props => {
   const [state, setState] = createStore({
     drag: false,

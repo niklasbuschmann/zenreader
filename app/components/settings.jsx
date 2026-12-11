@@ -1,5 +1,5 @@
 import Dialog from './dialog.jsx';
-import {createSignal, onCleanup} from 'solid-js';
+import {createSignal} from 'solid-js';
 import api from '../api.jsx';
 import { createStore } from 'solid-js/store';
 import {parse, stringify} from '../opml.jsx';
@@ -38,12 +38,7 @@ const General = props => {
   </>;
 };
 
-const download = feeds => {
-  const blob = new Blob([stringify('Zen Reader export', feeds)], {type: 'application/xml'});
-  const url = URL.createObjectURL(blob);
-  onCleanup(() => URL.revokeObjectURL(url));
-  return url;
-};
+const download = feeds => URL.createObjectURL(new Blob([stringify('Zen Reader export', feeds)], {type: 'application/xml'}));
 
 const Feeds = props => {
   const [state, setState] = createStore({drag: false, success: false, error: ''});
@@ -68,11 +63,11 @@ const Feeds = props => {
     onDrop={event => {event.preventDefault(); importFiles(event.dataTransfer.files)}}
     onDragOver={event => {event.preventDefault(); setState({drag: true})}}
     onDragLeave={() => setState({drag: false})}>
-    <input type="file" multiple aria-label="Import OPML" onChange={({currentTarget: input}) => {
+    <input style="display: none" type="file" multiple aria-label="Import OPML" onChange={({currentTarget: input}) => {
       importFiles(input.files);
       input.value = '';
     }} />
-    <span role="status">{state.error || (state.success ? 'Successfully imported OPML' : 'Drop OPML here to import')}</span>
+    <span>{state.error || (state.success ? 'Successfully imported OPML' : 'Drop OPML here to import')}</span>
   </label>;
 };
 
