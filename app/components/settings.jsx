@@ -99,12 +99,12 @@ const Login = props => {
       <p style="display: block">Signed in as <strong>{api.user.name}</strong></p>
     </>}>
       <p role="alert">{props.error.status === 401
-        ? (api.user.credentials ? 'Check your username and password.' : 'Sign in to your ZenReader server.')
+        ? (api.user.credentials ? 'Check your username and password.' : '')
         : props.error.message || String(props.error)}</p>
       <form class="settings-login" onSubmit={login}>
-        <label>Username<input name="username" autocomplete="username" autofocus required value={api.user.name || ''} /></label>
-        <label>Password<input name="password" type="password" autocomplete="current-password" /></label>
-        <button class="settings-action" type="submit">Sign in</button>
+        <input name="username" autocomplete="username" placeholder="username" autofocus required value={api.user.name || ''} />
+        <input name="password" type="password" placeholder="password" autocomplete="current-password" />
+        <button type="submit">Sign in</button>
       </form>
     </Show>
   </Show>;

@@ -1494,7 +1494,7 @@ var _tmpl$$8 = /*#__PURE__*/template(`<p><b>Articles per feed</b><input type=num
   _tmpl$6 = /*#__PURE__*/template(`<div><input type=file style=display:none>`),
   _tmpl$7 = /*#__PURE__*/template(`<div>`),
   _tmpl$8 = /*#__PURE__*/template(`<p role=alert>`),
-  _tmpl$9 = /*#__PURE__*/template(`<form class=settings-login><label>Username<input name=username autocomplete=username autofocus required></label><label>Password<input name=password type=password autocomplete=current-password></label><button class=settings-action type=submit>Sign in`),
+  _tmpl$9 = /*#__PURE__*/template(`<form class=settings-login><input name=username autocomplete=username placeholder=username autofocus required><input name=password type=password placeholder=password autocomplete=current-password><button type=submit>Sign in`),
   _tmpl$0 = /*#__PURE__*/template(`<p style=display:block>Signed in as <strong>`),
   _tmpl$1 = /*#__PURE__*/template(`<button><span class="fa fa-download">`),
   _tmpl$10 = /*#__PURE__*/template(`<main style="width:min(40em, 100% - 1.5rem)"><section class=spread><p><b>Export OPML`);
@@ -1681,11 +1681,11 @@ const Login = props => {
         },
         get fallback() {
           return (() => {
-            var _el$19 = _tmpl$0(),
-              _el$20 = _el$19.firstChild,
-              _el$21 = _el$20.nextSibling;
-            insert(_el$21, () => api.user.name);
-            return _el$19;
+            var _el$17 = _tmpl$0(),
+              _el$18 = _el$17.firstChild,
+              _el$19 = _el$18.nextSibling;
+            insert(_el$19, () => api.user.name);
+            return _el$17;
           })();
         },
         get children() {
@@ -1693,16 +1693,14 @@ const Login = props => {
             var _el$14 = _tmpl$8();
             insert(_el$14, (() => {
               var _c$ = memo(() => props.error.status === 401);
-              return () => _c$() ? api.user.credentials ? 'Check your username and password.' : 'Sign in to your ZenReader server.' : props.error.message || String(props.error);
+              return () => _c$() ? api.user.credentials ? 'Check your username and password.' : '' : props.error.message || String(props.error);
             })());
             return _el$14;
           })(), (() => {
             var _el$15 = _tmpl$9(),
-              _el$16 = _el$15.firstChild,
-              _el$17 = _el$16.firstChild,
-              _el$18 = _el$17.nextSibling;
+              _el$16 = _el$15.firstChild;
             _el$15.addEventListener("submit", login);
-            createRenderEffect(() => _el$18.value = api.user.name || '');
+            createRenderEffect(() => _el$16.value = api.user.name || '');
             return _el$15;
           })()];
         }
@@ -1716,19 +1714,19 @@ const Settings = props => createComponent(Dialog, {
     return memo(() => !!!props.error)() && props.configuring !== 'import';
   },
   get children() {
-    var _el$22 = _tmpl$10(),
-      _el$23 = _el$22.firstChild,
-      _el$24 = _el$23.firstChild;
-      _el$24.firstChild;
-    insert(_el$23, createComponent(General, {
+    var _el$20 = _tmpl$10(),
+      _el$21 = _el$20.firstChild,
+      _el$22 = _el$21.firstChild;
+      _el$22.firstChild;
+    insert(_el$21, createComponent(General, {
       get set() {
         return props.set;
       },
       get settings() {
         return props.settings;
       }
-    }), _el$24);
-    insert(_el$24, createComponent(Output, {
+    }), _el$22);
+    insert(_el$22, createComponent(Output, {
       getContent: () => stringify('Zen Reader export', props.feeds),
       name: "exported feeds.opml",
       type: "application/xml",
@@ -1736,7 +1734,7 @@ const Settings = props => createComponent(Dialog, {
         return _tmpl$1();
       }
     }), null);
-    insert(_el$23, createComponent(Feeds, {
+    insert(_el$21, createComponent(Feeds, {
       get feeds() {
         return props.feeds;
       },
@@ -1744,7 +1742,7 @@ const Settings = props => createComponent(Dialog, {
         return props.replace;
       }
     }), null);
-    insert(_el$23, createComponent(Login, {
+    insert(_el$21, createComponent(Login, {
       get error() {
         return props.error;
       },
@@ -1752,7 +1750,7 @@ const Settings = props => createComponent(Dialog, {
         return props.loading;
       }
     }), null);
-    return _el$22;
+    return _el$20;
   }
 });
 delegateEvents(["keydown", "click"]);
