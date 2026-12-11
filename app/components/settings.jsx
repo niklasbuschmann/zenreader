@@ -87,12 +87,6 @@ const Feeds = props => {
   </Input>;
 };
 
-const logout = () => {
-  localStorage.removeItem('state');
-  localStorage.setItem('user', JSON.stringify({name: '', password: ''}));
-  location.assign('');
-};
-
 const Login = props => {
   const login = event => {
     event.preventDefault();
@@ -101,10 +95,8 @@ const Login = props => {
   };
 
   return <Show when={!props.loading && !api.rss2json}>
-    <h3>Server account</h3>
     <Show when={props.error} fallback={<>
-      <p>Signed in as <b>{api.user.name}</b></p>
-      <button class="settings-action" type="button" onClick={logout}>Logout</button>
+      <p style="display: block">Signed in as <strong>{api.user.name}</strong></p>
     </>}>
       <p role="alert">{props.error.status === 401
         ? (api.user.credentials ? 'Check your username and password.' : 'Sign in to your ZenReader server.')
@@ -125,9 +117,9 @@ const Settings = props =>
     <main style="width: min(40em, 100% - 1.5rem)">
       <section class="spread">
         <General set={props.set} settings={props.settings} />
-        <Login error={props.error} loading={props.loading} />
         <p><b>Export OPML</b><Output getContent={() => stringify('Zen Reader export', props.feeds)} name="exported feeds.opml" type="application/xml"><button><span class="fa fa-download"></span></button></Output></p>
         <Feeds feeds={props.feeds} add={props.replace} />
+        <Login error={props.error} loading={props.loading} />
       </section>
     </main>
   </Dialog>;
