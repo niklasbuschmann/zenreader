@@ -1,6 +1,5 @@
 const express = require('express');
 const compression = require('compression');
-const bodyParser = require('body-parser');
 const basicAuth = require('express-basic-auth');
 const storage = require('node-persist');
 const feedapi = require('./feedapi.js');
@@ -9,7 +8,7 @@ const users = require('./users.json');
 const app = express();
 app.use(compression());
 app.use('/', express.static('./public'));
-app.use('/api/', bodyParser.json(), basicAuth({users}));
+app.use('/api/', express.json(), basicAuth({users}));
 
 // Each account is a single stored object. Serialize its reads and writes.
 const pending = new Map();
