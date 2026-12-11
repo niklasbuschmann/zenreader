@@ -59,7 +59,7 @@ const Feeds = props => {
     }
   };
 
-  return <label class="import" style={{color: state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'}}
+  return <label style={`color: ${state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'}; justify-content: center; cursor: pointer; background: #57f1; border: 2px dashed; border-radius: 5px; margin: 1em 0 2em; padding: 1.5em;`}
     onDrop={event => {event.preventDefault(); importFiles(event.dataTransfer.files)}}
     onDragOver={event => {event.preventDefault(); setState({drag: true})}}
     onDragLeave={() => setState({drag: false})}>

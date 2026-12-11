@@ -692,8 +692,26 @@ function addEventListener(node, name, handler, delegate) {
     node.addEventListener(name, handler[0] = e => handlerFn.call(node, handler[1], e));
   } else node.addEventListener(name, handler, typeof handler !== "function" && handler);
 }
-function setStyleProperty(node, name, value) {
-  value != null ? node.style.setProperty(name, value) : node.style.removeProperty(name);
+function style$1(node, value, prev) {
+  if (!value) return prev ? setAttribute(node, "style") : value;
+  const nodeStyle = node.style;
+  if (typeof value === "string") return nodeStyle.cssText = value;
+  typeof prev === "string" && (nodeStyle.cssText = prev = undefined);
+  prev || (prev = {});
+  value || (value = {});
+  let v, s;
+  for (s in prev) {
+    value[s] == null && nodeStyle.removeProperty(s);
+    delete prev[s];
+  }
+  for (s in value) {
+    v = value[s];
+    if (v !== prev[s]) {
+      nodeStyle.setProperty(s, v);
+      prev[s] = v;
+    }
+  }
+  return prev;
 }
 function insert(parent, accessor, marker, initial) {
   if (marker !== undefined && !initial) initial = [];
@@ -1259,7 +1277,7 @@ var _tmpl$$8 = /*#__PURE__*/template(`<p><b>Articles per feed</b><input type=num
   _tmpl$2$5 = /*#__PURE__*/template(`<small>`),
   _tmpl$3$3 = /*#__PURE__*/template(`<p><b>Notifications</b><input type=checkbox switch>`),
   _tmpl$4 = /*#__PURE__*/template(`<p><b>Dark sidebar</b><input type=checkbox switch>`),
-  _tmpl$5 = /*#__PURE__*/template(`<label class=import><input type=file multiple aria-label="Import OPML"style=display:none><span>`),
+  _tmpl$5 = /*#__PURE__*/template(`<label><input type=file multiple aria-label="Import OPML"style=display:none><span>`),
   _tmpl$6 = /*#__PURE__*/template(`<p>`),
   _tmpl$7 = /*#__PURE__*/template(`<h3>Login`),
   _tmpl$8 = /*#__PURE__*/template(`<form style="margin:2em 0"><input name=username autocomplete=username placeholder=username autofocus required><input name=password type=password placeholder=password autocomplete=current-password><button type=submit style=line-height:2em>Sign in`),
@@ -1392,7 +1410,7 @@ const Feeds = props => {
       input.value = '';
     });
     insert(_el$11, () => state.error || (state.success ? 'Successfully imported OPML' : 'Drop OPML here to import'));
-    createRenderEffect(_$p => setStyleProperty(_el$1, "color", state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'));
+    createRenderEffect(_$p => style$1(_el$1, `color: ${state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'}; justify-content: center; cursor: pointer; background: #57f1; border: 2px dashed; border-radius: 5px; margin: 1em 0 2em; padding: 1.5em;`, _$p));
     return _el$1;
   })();
 };
