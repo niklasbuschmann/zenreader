@@ -1381,20 +1381,23 @@ const query = async (url, body) => {
   return response;
 };
 const load = async () => {
-  if (!rss2json) {
-    const response = await query('api/');
-    if (!response.ok) rss2json = true;
-    return response.json();
+  if (rss2json) {
+    const state = {};
+    for (const key of ['feeds', 'read', 'settings', 'articles']) {
+      const value = localStorage.getItem('rss2json.' + key);
+      if (value) state[key] = JSON.parse(value);
+    }
+    return state;
   }
-  const state = {};
-  for (const key of ['feeds', 'read', 'settings', 'articles']) {
-    const value = localStorage.getItem('rss2json.' + key);
-    if (value) state[key] = JSON.parse(value);
-  }
-  return state;
+  return query('api/').then(response => response.json()).catch(error => {
+    console.log('Could not connect to backend. Falling back to rss2json.');
+    console.error(error);
+    rss2json = true;
+  });
 };
 const save = async (param, value) => {
-  if (rss2json) localStorage.setItem('rss2json.' + param, JSON.stringify(value));else await query(`api/${param}/`, value);
+  if (rss2json) return localStorage.setItem('rss2json.' + param, JSON.stringify(value));
+  return query(`api/${param}/`, value);
 };
 const articles$1 = async url => {
   const endpoint = rss2json ? 'https://api.rss2json.com/v1/api.json?rss_url=' : 'feed/';
@@ -1411,29 +1414,23 @@ const notify = (feed, articles) => {
     icon: `https://${feed.url.split('/')[2]}/favicon.ico`
   });
 };
-const init = () => {
-  const cached = !rss2json && localStorage.getItem('state');
-  const state = cached ? JSON.parse(cached) : {
-    feeds: [],
-    read: {},
-    articles: {},
-    settings: {
-      load: 100,
-      frequency: 5,
-      cache: true,
-      notify: false,
-      invert: false,
-      layout: false,
-      dark: false,
-      showread: false
-    }
-  };
-  return {
-    ...state,
-    loading: true,
-    error: false
-  };
-};
+const init = () => ({
+  feeds: [],
+  read: {},
+  articles: {},
+  settings: {
+    load: 100,
+    frequency: 5,
+    cache: true,
+    notify: false,
+    invert: false,
+    layout: false,
+    dark: false,
+    showread: false
+  },
+  loading: true,
+  error: false
+});
 var api = {
   rss2json,
   user,
