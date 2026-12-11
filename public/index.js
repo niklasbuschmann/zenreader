@@ -2131,7 +2131,7 @@ const App = props => [createComponent(Show, {
   }
 }), createComponent(Menu, props), (() => {
   var _el$ = _tmpl$();
-  _el$.addEventListener("dragover", () => props.configure('Feeds'));
+  _el$.addEventListener("dragover", () => props.configure('General'));
   insert(_el$, createComponent(Header, mergeProps(() => props.settings, {
     get set() {
       return props.set;

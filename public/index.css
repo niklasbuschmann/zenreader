@@ -200,6 +200,11 @@ strong, b {
   background: #0d3;
 }
 
+.serif {
+  font: 2em/2 Georgia, serif;
+  text-align: center;
+}
+
 .spread > * {
   display: flex;
   justify-content: space-between;
