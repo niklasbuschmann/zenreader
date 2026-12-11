@@ -1308,7 +1308,7 @@ function updatePath(current, path, traversed = []) {
     mergeStoreNode(prev, value);
   } else setProperty(current, part, value);
 }
-function createStore$1(...[store, options]) {
+function createStore(...[store, options]) {
   const unwrappedStore = unwrap(store || {});
   const isArray = Array.isArray(unwrappedStore);
   const wrappedStore = wrap$1(unwrappedStore);
@@ -1487,17 +1487,18 @@ const parse = xml => {
 };
 
 var _tmpl$$8 = /*#__PURE__*/template(`<p><b>Articles per feed</b><input type=number min=1 max=200 style="padding:.1em .5em">`),
-  _tmpl$2$3 = /*#__PURE__*/template(`<p><b>Notifications</b><input type=checkbox switch>`),
+  _tmpl$2$5 = /*#__PURE__*/template(`<p><b>Notifications</b><input type=checkbox switch>`),
   _tmpl$3$3 = /*#__PURE__*/template(`<small role=status>`),
   _tmpl$4 = /*#__PURE__*/template(`<p><b>Dark menu</b><input type=checkbox switch>`),
   _tmpl$5 = /*#__PURE__*/template(`<span><a style=display:none>`),
   _tmpl$6 = /*#__PURE__*/template(`<div><input type=file style=display:none>`),
   _tmpl$7 = /*#__PURE__*/template(`<div>`),
   _tmpl$8 = /*#__PURE__*/template(`<p role=alert>`),
-  _tmpl$9 = /*#__PURE__*/template(`<form class=settings-login><input name=username autocomplete=username placeholder=username autofocus required><input name=password type=password placeholder=password autocomplete=current-password><button type=submit>Sign in`),
-  _tmpl$0 = /*#__PURE__*/template(`<p style=display:block>Signed in as <strong>`),
+  _tmpl$9 = /*#__PURE__*/template(`<h3>Login`),
+  _tmpl$0 = /*#__PURE__*/template(`<form style="margin:2em 0"><input name=username autocomplete=username placeholder=username autofocus required><input name=password type=password placeholder=password autocomplete=current-password><button type=submit>Sign in`),
   _tmpl$1 = /*#__PURE__*/template(`<button><span class="fa fa-download">`),
-  _tmpl$10 = /*#__PURE__*/template(`<main style="width:min(40em, 100% - 1.5rem)"><section class=spread><p><b>Export OPML`);
+  _tmpl$10 = /*#__PURE__*/template(`<p><b>Export OPML`),
+  _tmpl$11 = /*#__PURE__*/template(`<main style="width:min(40em, 100% - 1.5rem)"><section class=spread>`);
 const General = props => {
   const [invalid, setInvalid] = createSignal(false);
   const articles = ({
@@ -1537,7 +1538,7 @@ const General = props => {
     createRenderEffect(() => _el$3.value = props.settings.load);
     return _el$;
   })(), (() => {
-    var _el$4 = _tmpl$2$3(),
+    var _el$4 = _tmpl$2$5(),
       _el$5 = _el$4.firstChild,
       _el$6 = _el$5.nextSibling;
     _el$6.addEventListener("change", notifications);
@@ -1614,7 +1615,7 @@ const Input = props => (() => {
   return _el$11;
 })();
 const Feeds = props => {
-  const [state, setState] = createStore$1({
+  const [state, setState] = createStore({
     drag: false,
     success: false,
     error: ''
@@ -1672,39 +1673,23 @@ const Login = props => {
   };
   return createComponent(Show, {
     get when() {
-      return memo(() => !!!props.loading)() && !api.rss2json;
+      return memo(() => !!props.error)() && !props.loading;
     },
     get children() {
-      return createComponent(Show, {
-        get when() {
-          return props.error;
-        },
-        get fallback() {
-          return (() => {
-            var _el$17 = _tmpl$0(),
-              _el$18 = _el$17.firstChild,
-              _el$19 = _el$18.nextSibling;
-            insert(_el$19, () => api.user.name);
-            return _el$17;
-          })();
-        },
-        get children() {
-          return [(() => {
-            var _el$14 = _tmpl$8();
-            insert(_el$14, (() => {
-              var _c$ = memo(() => props.error.status === 401);
-              return () => _c$() ? api.user.credentials ? 'Check your username and password.' : '' : props.error.message || String(props.error);
-            })());
-            return _el$14;
-          })(), (() => {
-            var _el$15 = _tmpl$9(),
-              _el$16 = _el$15.firstChild;
-            _el$15.addEventListener("submit", login);
-            createRenderEffect(() => _el$16.value = api.user.name || '');
-            return _el$15;
-          })()];
-        }
-      });
+      return [(() => {
+        var _el$14 = _tmpl$8();
+        insert(_el$14, (() => {
+          var _c$ = memo(() => props.error.status === 401);
+          return () => _c$() ? api.user.credentials ? 'Check your username and password.' : '' : props.error.message || String(props.error);
+        })());
+        return _el$14;
+      })(), _tmpl$9(), (() => {
+        var _el$16 = _tmpl$0(),
+          _el$17 = _el$16.firstChild;
+        _el$16.addEventListener("submit", login);
+        createRenderEffect(() => _el$17.value = api.user.name || '');
+        return _el$16;
+      })()];
     }
   });
 };
@@ -1714,35 +1699,9 @@ const Settings = props => createComponent(Dialog, {
     return memo(() => !!!props.error)() && props.configuring !== 'import';
   },
   get children() {
-    var _el$20 = _tmpl$10(),
-      _el$21 = _el$20.firstChild,
-      _el$22 = _el$21.firstChild;
-      _el$22.firstChild;
-    insert(_el$21, createComponent(General, {
-      get set() {
-        return props.set;
-      },
-      get settings() {
-        return props.settings;
-      }
-    }), _el$22);
-    insert(_el$22, createComponent(Output, {
-      getContent: () => stringify('Zen Reader export', props.feeds),
-      name: "exported feeds.opml",
-      type: "application/xml",
-      get children() {
-        return _tmpl$1();
-      }
-    }), null);
-    insert(_el$21, createComponent(Feeds, {
-      get feeds() {
-        return props.feeds;
-      },
-      get add() {
-        return props.replace;
-      }
-    }), null);
-    insert(_el$21, createComponent(Login, {
+    var _el$18 = _tmpl$11(),
+      _el$19 = _el$18.firstChild;
+    insert(_el$19, createComponent(Login, {
       get error() {
         return props.error;
       },
@@ -1750,13 +1709,47 @@ const Settings = props => createComponent(Dialog, {
         return props.loading;
       }
     }), null);
-    return _el$20;
+    insert(_el$19, createComponent(Show, {
+      get when() {
+        return !props.error || props.loading;
+      },
+      get children() {
+        return [createComponent(General, {
+          get set() {
+            return props.set;
+          },
+          get settings() {
+            return props.settings;
+          }
+        }), (() => {
+          var _el$20 = _tmpl$10();
+            _el$20.firstChild;
+          insert(_el$20, createComponent(Output, {
+            getContent: () => stringify('Zen Reader export', props.feeds),
+            name: "exported feeds.opml",
+            type: "application/xml",
+            get children() {
+              return _tmpl$1();
+            }
+          }), null);
+          return _el$20;
+        })(), createComponent(Feeds, {
+          get feeds() {
+            return props.feeds;
+          },
+          get add() {
+            return props.replace;
+          }
+        })];
+      }
+    }), null);
+    return _el$18;
   }
 });
 delegateEvents(["keydown", "click"]);
 
 var _tmpl$$7 = /*#__PURE__*/template(`<span class="icon fa fa-globe">`),
-  _tmpl$2$5 = /*#__PURE__*/template(`<img class=icon>`);
+  _tmpl$2$4 = /*#__PURE__*/template(`<img class=icon>`);
 const noicon = new Set();
 const url = url => `https://${url.split('/')[2]}/favicon.ico`;
 const handle = event => {
@@ -1766,14 +1759,14 @@ const handle = event => {
 const Favicon = ({
   src
 }) => noicon.has(url(src)) ? _tmpl$$7() : (() => {
-  var _el$2 = _tmpl$2$5();
+  var _el$2 = _tmpl$2$4();
   _el$2.addEventListener("error", handle);
   createRenderEffect(() => setAttribute(_el$2, "src", url(src)));
   return _el$2;
 })();
 
 var _tmpl$$6 = /*#__PURE__*/template(`<button class="shadow hover"><span><span class="icon fa fa-tags"></span></span><span>`),
-  _tmpl$2$4 = /*#__PURE__*/template(`<button class="shadow hover"><span class=overflow></span><span class=show></span><a class="hide fa fa-pencil">`),
+  _tmpl$2$3 = /*#__PURE__*/template(`<button class="shadow hover"><span class=overflow></span><span class=show></span><a class="hide fa fa-pencil">`),
   _tmpl$3$2 = /*#__PURE__*/template(`<aside><button class=shadow><span class="fa fa-rss icon"></span>Subscribe</button><nav class="grow overflow spread"></nav><footer><button title="switch theme"><span class="fa fa-adjust"></span></button><button title=settings><span>`);
 const tags = feeds => [...new Set(feeds.flatMap(feed => feed.tags ?? []))].map(name => ({
   name,
@@ -1792,7 +1785,7 @@ const Category = props => (() => {
   return _el$;
 })();
 const MenuItem = props => (() => {
-  var _el$5 = _tmpl$2$4(),
+  var _el$5 = _tmpl$2$3(),
     _el$6 = _el$5.firstChild,
     _el$7 = _el$6.nextSibling,
     _el$8 = _el$7.nextSibling;
@@ -1909,7 +1902,7 @@ const Header = props => (() => {
 delegateEvents(["input", "click"]);
 
 var _tmpl$$4 = /*#__PURE__*/template(`<button>Remove`),
-  _tmpl$2 = /*#__PURE__*/template(`<button>Cancel`),
+  _tmpl$2$2 = /*#__PURE__*/template(`<button>Cancel`),
   _tmpl$3$1 = /*#__PURE__*/template(`<main style="width:min(35em, 100% - 1.5rem)"><section><p><b>Title</b><input id=title type=text placeholder=Blog autofocus style=width:100%></p><p><b>Link</b><input id=url type=text placeholder=https://example.com/feed.xml style=width:100%></p><p><b>Tags</b><input id=tags type=text placeholder="example, tag"style=width:100%></p></section><footer><button>`);
 const values = () => [{
   title: document.querySelector('#title').value,
@@ -1949,7 +1942,7 @@ const Edit = props => createComponent(Dialog, {
         return !props.old.title;
       },
       get children() {
-        var _el$12 = _tmpl$2();
+        var _el$12 = _tmpl$2$2();
         addEventListener(_el$12, "click", props.cancel, true);
         return _el$12;
       }
@@ -2006,7 +1999,7 @@ const Time = ({
 })();
 
 var _tmpl$$2 = /*#__PURE__*/template(`<div><header class=gray><button title="mark as unread"class="fa fa-eye-slash"></button></header><div>`),
-  _tmpl$2$2 = /*#__PURE__*/template(`<article class=shadow><header><strong><a target=_blank>`);
+  _tmpl$2$1 = /*#__PURE__*/template(`<article class=shadow><header><strong><a target=_blank>`);
 const Article = props => {
   const [open, setState] = createSignal(false);
   const close = isread => {
@@ -2014,7 +2007,7 @@ const Article = props => {
     setState(!open());
   };
   return (() => {
-    var _el$ = _tmpl$2$2(),
+    var _el$ = _tmpl$2$1(),
       _el$2 = _el$.firstChild,
       _el$3 = _el$2.firstChild,
       _el$4 = _el$3.firstChild;
@@ -2066,7 +2059,7 @@ const Article = props => {
 delegateEvents(["click"]);
 
 var _tmpl$$1 = /*#__PURE__*/template(`<a>`),
-  _tmpl$2$1 = /*#__PURE__*/template(`<div class="overflow grow">`),
+  _tmpl$2 = /*#__PURE__*/template(`<div class="overflow grow">`),
   _tmpl$3 = /*#__PURE__*/template(`<h1 class=serif>`);
 const background = props => {
   if (!props.feeds.length) return 'Welcome';
@@ -2085,7 +2078,7 @@ const articles = props => props.selected.flatMap(feed => props.articles[feed] ||
   return props.settings.showread || !props.read[article.id];
 }).sort((a, b) => b.date - a.date);
 const Articles = props => (() => {
-  var _el$2 = _tmpl$2$1();
+  var _el$2 = _tmpl$2();
   insert(_el$2, createComponent(For, {
     get each() {
       return articles(props);
@@ -2157,7 +2150,7 @@ const App = props => [createComponent(Show, {
   return _el$;
 })()];
 
-const [state, setState] = createStore$1(api.init());
+const [state, setState] = createStore(api.init());
 async function fetchFeed(feed) {
   try {
     const items = await api.articles(feed.url);

@@ -94,19 +94,16 @@ const Login = props => {
     api.login(data.get('username'), data.get('password'));
   };
 
-  return <Show when={!props.loading && !api.rss2json}>
-    <Show when={props.error} fallback={<>
-      <p style="display: block">Signed in as <strong>{api.user.name}</strong></p>
-    </>}>
-      <p role="alert">{props.error.status === 401
-        ? (api.user.credentials ? 'Check your username and password.' : '')
-        : props.error.message || String(props.error)}</p>
-      <form class="settings-login" onSubmit={login}>
-        <input name="username" autocomplete="username" placeholder="username" autofocus required value={api.user.name || ''} />
-        <input name="password" type="password" placeholder="password" autocomplete="current-password" />
-        <button type="submit">Sign in</button>
-      </form>
-    </Show>
+  return <Show when={props.error && !props.loading}>
+    <p role="alert">{props.error.status === 401
+      ? (api.user.credentials ? 'Check your username and password.' : '')
+      : props.error.message || String(props.error)}</p>
+    <h3>Login</h3>
+    <form style="margin: 2em 0" onSubmit={login}>
+      <input name="username" autocomplete="username" placeholder="username" autofocus required value={api.user.name || ''} />
+      <input name="password" type="password" placeholder="password" autocomplete="current-password" />
+      <button type="submit">Sign in</button>
+    </form>
   </Show>;
 };
 
@@ -116,10 +113,12 @@ const Settings = props =>
     focusHeading={!props.error && props.configuring !== 'import'}>
     <main style="width: min(40em, 100% - 1.5rem)">
       <section class="spread">
-        <General set={props.set} settings={props.settings} />
-        <p><b>Export OPML</b><Output getContent={() => stringify('Zen Reader export', props.feeds)} name="exported feeds.opml" type="application/xml"><button><span class="fa fa-download"></span></button></Output></p>
-        <Feeds feeds={props.feeds} add={props.replace} />
         <Login error={props.error} loading={props.loading} />
+        <Show when={!props.error || props.loading}>
+          <General set={props.set} settings={props.settings} />
+          <p><b>Export OPML</b><Output getContent={() => stringify('Zen Reader export', props.feeds)} name="exported feeds.opml" type="application/xml"><button><span class="fa fa-download"></span></button></Output></p>
+          <Feeds feeds={props.feeds} add={props.replace} />
+        </Show>
       </section>
     </main>
   </Dialog>;
