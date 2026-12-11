@@ -2235,10 +2235,7 @@ async function start() {
   });
   setInterval(actions.fetch, 60_000 * state.settings.frequency);
 }
-start().catch(error => setState({
-  error,
-  configuring: 'Login'
-}));
+start();
 createEffect(() => document.body.style.colorScheme = state.settings.dark ? 'dark' : 'light');
 render(() => createComponent(App, mergeProps(state, actions, {
   get selected() {
