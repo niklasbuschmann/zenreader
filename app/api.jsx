@@ -1,12 +1,8 @@
 import parseRss2json from './rss2json.js';
 
-const rss2json = localStorage.getItem('backend') !== 'node';
-const user = JSON.parse(localStorage.getItem('user')) || {name: 'user', password: ''};
+let rss2json = false;
 
-const toggleBackend = () => {
-  localStorage.setItem('backend', rss2json ? 'node' : 'rss2json');
-  location.reload();
-};
+const user = JSON.parse(localStorage.getItem('user')) || {name: 'user', password: ''};
 
 const login = (name, password) => {
   localStorage.setItem('user', JSON.stringify({name, password, credentials: true}));
@@ -32,6 +28,8 @@ const query = async (url, body) => {
 const load = async () => {
   if (!rss2json) {
     const response = await query('api/');
+    if (!response.ok)
+      rss2json = true;
     return response.json();
   }
   const state = {};
@@ -85,4 +83,4 @@ const init = () => {
   return {...state, loading: true, error: false};
 };
 
-export default {rss2json, toggleBackend, user, login, load, save, articles, notify, init};
+export default {rss2json, user, login, load, save, articles, notify, init};

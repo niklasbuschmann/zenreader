@@ -1,5 +1,5 @@
 $light: #ffffff
-$dark: #1c1d26
+$dark: #282834
 $red: #f24
 $green: #0d3
 $blue: #46f
@@ -97,8 +97,8 @@ thead, tr:hover
   background: gray(18%)
 
 dialog
-  background: light-dark(rgba(255, 255, 255, .2), rgba(0, 0, 0, .6))
-  backdrop-filter: blur(12px)
+  background: gray(10%)
+  backdrop-filter: blur(8px)
   border: none
   padding: 6% 0
   > *
@@ -131,21 +131,50 @@ main
   body > &
     box-shadow: 0 0 0 1px gray(22%)
 
-dialog main
-  h2
+dialog
+  main
+    background: light-dark($light, $dark)
+    color: light-dark($dark, $light)
+    box-shadow: 0 0 2em light-dark(#0003, #0000)
+  h1
+    font-size: 1.6em
     font-weight: inherit
-    margin: 1.25em auto
-  div
-    margin: .5em 2.5em
-  button, input
-    background: gray(16%)
+    margin: 0
+  p
+    margin: .75em 0
+  b
+    display: block
+    margin: .5em 0
+  input
     border-radius: 5px
-    padding: .5em 1.2em
+    padding: .4em 1em
+    appearance: textfield;
+    background: gray(6%)
+    box-sizing: border-box
+    box-shadow: 0 0 0 1px gray(30%)
+    line-height: 2
+    &:focus
+      box-shadow: 0 0 0 2px #57f
+  button
+    background: light-dark(#68f3, gray(12%))
+    color: light-dark(#20f, #fff)
+    padding: .4em 1em
+    border-radius: 5px
   button:hover
-    background: gray(40%)
-    color: inherit
-  input:focus
-    box-shadow: 0 0 0px 1.5px $blue inset
+    color: light-dark(#00d, #fff)
+    background: light-dark(#57f8, gray(40%))
+  header, section, footer
+    padding: 1em 3em
+  footer
+    background: gray(4%)
+    border-top: 1px solid gray(14%)
+  header button, footer button
+    margin: .5em 0
+
+dialog main p:not(:has(input[type="text"]), :first-of-type)
+  margin: 0
+  padding: 1em 0
+  border-top: 1px solid gray(20%)
 
 strong, b
   -webkit-font-smoothing: antialiased
@@ -156,15 +185,6 @@ strong, b
 
 .gray
   color: light-dark(#666d7c, #a1abba)
-
-.red:hover, .red.selected
-  background: $red
-
-.blue:hover, .blue.selected
-  background: $blue
-
-.green:hover, .green.selected
-  background: $green
 
 .serif
   font: 2em/2 Georgia, serif
@@ -195,9 +215,3 @@ strong, b
 
 .hover:not(:hover) .hide, .hover:hover .show
   display: none
-
-.settings
-  display: flex
-  main button, main input
-    text-align: center
-    width: 3em

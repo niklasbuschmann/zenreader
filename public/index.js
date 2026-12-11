@@ -1308,7 +1308,7 @@ function updatePath(current, path, traversed = []) {
     mergeStoreNode(prev, value);
   } else setProperty(current, part, value);
 }
-function createStore(...[store, options]) {
+function createStore$1(...[store, options]) {
   const unwrappedStore = unwrap(store || {});
   const isArray = Array.isArray(unwrappedStore);
   const wrappedStore = wrap$1(unwrappedStore);
@@ -1352,14 +1352,10 @@ async function parseRss2json(data, url) {
   return items.filter(Boolean);
 }
 
-const rss2json = localStorage.getItem('backend') !== 'node';
+let rss2json = false;
 const user = JSON.parse(localStorage.getItem('user')) || {
   name: 'user',
   password: ''
-};
-const toggleBackend = () => {
-  localStorage.setItem('backend', rss2json ? 'node' : 'rss2json');
-  location.reload();
 };
 const login = (name, password) => {
   localStorage.setItem('user', JSON.stringify({
@@ -1387,6 +1383,7 @@ const query = async (url, body) => {
 const load = async () => {
   if (!rss2json) {
     const response = await query('api/');
+    if (!response.ok) rss2json = true;
     return response.json();
   }
   const state = {};
@@ -1439,7 +1436,6 @@ const init = () => {
 };
 var api = {
   rss2json,
-  toggleBackend,
   user,
   login,
   load,
@@ -1449,89 +1445,127 @@ var api = {
   init
 };
 
-var _tmpl$$9 = /*#__PURE__*/template(`<h2>Login`),
-  _tmpl$2$6 = /*#__PURE__*/template(`<div>Use rss2json<button aria-label="Use rss2json"><span>`),
-  _tmpl$3$4 = /*#__PURE__*/template(`<div>`),
-  _tmpl$4$1 = /*#__PURE__*/template(`<div><input id=email type=text placeholder=Username style=width:inherit;text-align:inherit>`),
-  _tmpl$5$1 = /*#__PURE__*/template(`<div><input id=password type=password placeholder=Password style=width:inherit;text-align:inherit>`),
-  _tmpl$6$1 = /*#__PURE__*/template(`<div><button title=Login style=width:inherit><span class="icon fa fa-sign-in"></span><span>Login`);
-const message = error => {
-  if (!error) return api.rss2json ? 'Settings saved in the browser storage.' : `Logged in as: ${api.user.name}`;
-  if (error.status !== 401) return error.message || error;
-  if (api.user.credentials) return 'Wrong username / password combination';
-  return 'Please log in to continue';
-};
-const Login = props => [_tmpl$$9(), (() => {
-  var _el$2 = _tmpl$2$6(),
-    _el$3 = _el$2.firstChild,
-    _el$4 = _el$3.nextSibling,
-    _el$5 = _el$4.firstChild;
-  addEventListener(_el$4, "click", api.toggleBackend, true);
-  createRenderEffect(_p$ => {
-    var _v$ = api.rss2json,
-      _v$2 = api.rss2json ? 'fa fa-toggle-on' : 'fa fa-toggle-off';
-    _v$ !== _p$.e && setAttribute(_el$4, "aria-pressed", _p$.e = _v$);
-    _v$2 !== _p$.t && (_el$5.className = _p$.t = _v$2);
-    return _p$;
-  }, {
-    e: undefined,
-    t: undefined
-  });
-  return _el$2;
-})(), (() => {
-  var _el$6 = _tmpl$3$4();
-  insert(_el$6, () => message(props.error));
-  createRenderEffect(_$p => style(_el$6, `border-radius: 5px; padding: 1em 1.5em; background: ${!props.error || props.error.status === 401 ? '#46f' : '#f24'}`, _$p));
-  return _el$6;
-})(), createComponent(Show, {
-  get when() {
-    return memo(() => !!!api.rss2json)() && props.error;
-  },
-  get children() {
-    return [(() => {
-      var _el$7 = _tmpl$4$1(),
-        _el$8 = _el$7.firstChild;
-      createRenderEffect(() => _el$8.value = api.user.name || 'user');
-      return _el$7;
-    })(), (() => {
-      var _el$9 = _tmpl$5$1(),
-        _el$0 = _el$9.firstChild;
-      createRenderEffect(() => _el$0.value = api.user.password);
-      return _el$9;
-    })(), (() => {
-      var _el$1 = _tmpl$6$1(),
-        _el$10 = _el$1.firstChild;
-      _el$10.$$click = () => api.login(document.querySelector('#email').value, document.querySelector('#password').value);
-      return _el$1;
-    })()];
-  }
-})];
+var _tmpl$$9 = /*#__PURE__*/template(`<dialog open>`);
+const Dialog = props => (() => {
+  var _el$ = _tmpl$$9();
+  _el$.$$click = ({
+    target
+  }) => target.matches('dialog') && props.dismiss();
+  addEventListener(_el$, "cancel", props.dismiss);
+  insert(_el$, () => props.children);
+  return _el$;
+})();
 delegateEvents(["click"]);
 
-const stringify = (title, feeds) => `<opml version="1.0">
-  <head>
-    <title>${title}</title>
-  </head>
-  <body>
-    ${feeds.map(feed => `<outline text="${feed.title}" title="${feed.title}" type="rss" xmlUrl="${feed.url}" />`).join('')}
-  </body>
-</opml>`;
+const stringify = (title, feeds) => {
+  const doc = new DOMParser().parseFromString('<opml version="1.0"><head><title/></head><body/></opml>', 'text/xml');
+  doc.querySelector('title').textContent = title;
+  const body = doc.querySelector('body');
+  for (const feed of feeds) {
+    const entry = body.appendChild(doc.createElement('outline'));
+    entry.setAttribute('type', 'rss');
+    entry.setAttribute('text', feed.title || feed.url);
+    entry.setAttribute('title', feed.title || feed.url);
+    entry.setAttribute('xmlUrl', feed.url);
+    if (feed.tags?.length) entry.setAttribute('category', feed.tags.join(', '));
+  }
+  return new XMLSerializer().serializeToString(doc);
+};
 const parse = xml => {
   const doc = new DOMParser().parseFromString(xml, 'text/xml');
+  if (doc.querySelector('parsererror')) return [];
   return Array.from(doc.querySelectorAll('outline[xmlUrl]'), element => ({
-    title: element.getAttribute('title') || element.getAttribute('text'),
+    title: element.getAttribute('title') || element.getAttribute('text') || element.getAttribute('xmlUrl'),
     url: element.getAttribute('xmlUrl'),
-    tags: []
+    tags: (element.getAttribute('category') || '').split(',').map(tag => tag.trim()).filter(Boolean)
   })).filter(feed => feed.url);
 };
 
-var _tmpl$$d = /*#__PURE__*/template(`<span><a style=display:none>`),
-  _tmpl$2$9 = /*#__PURE__*/template(`<div><input type=file style=display:none>`);
+var _tmpl$$8 = /*#__PURE__*/template(`<p><b>Articles per feed</b><input type=number min=1 max=200 style="padding:.1em .5em">`),
+  _tmpl$2$3 = /*#__PURE__*/template(`<p><b>Notifications</b><input type=checkbox switch>`),
+  _tmpl$3$3 = /*#__PURE__*/template(`<small role=status>`),
+  _tmpl$4 = /*#__PURE__*/template(`<p><b>Dark menu</b><input type=checkbox switch>`),
+  _tmpl$5 = /*#__PURE__*/template(`<span><a style=display:none>`),
+  _tmpl$6 = /*#__PURE__*/template(`<div><input type=file style=display:none>`),
+  _tmpl$7 = /*#__PURE__*/template(`<div>`),
+  _tmpl$8 = /*#__PURE__*/template(`<h3>Server account`),
+  _tmpl$9 = /*#__PURE__*/template(`<p role=alert>`),
+  _tmpl$0 = /*#__PURE__*/template(`<form class=settings-login><label>Username<input name=username autocomplete=username autofocus required></label><label>Password<input name=password type=password autocomplete=current-password></label><button class=settings-action type=submit>Sign in`),
+  _tmpl$1 = /*#__PURE__*/template(`<button class=settings-action type=button>Logout`),
+  _tmpl$10 = /*#__PURE__*/template(`<p>Signed in as <b>`),
+  _tmpl$11 = /*#__PURE__*/template(`<button><span class="fa fa-download">`),
+  _tmpl$12 = /*#__PURE__*/template(`<main style="width:min(40em, 100% - 1.5rem)"><section class=spread><p><b>Export OPML`);
+const General = props => {
+  const [invalid, setInvalid] = createSignal(false);
+  const articles = ({
+    currentTarget: input
+  }) => {
+    setInvalid(!input.validity.valid);
+    if (input.validity.valid) props.set({
+      load: input.valueAsNumber
+    });
+  };
+  const [notice, setNotice] = createSignal('');
+  const notifications = async ({
+    currentTarget: input
+  }) => {
+    if (!input.checked) {
+      props.set({
+        notify: false
+      });
+      return;
+    }
+    input.checked = false;
+    const permission = await window.Notification.requestPermission().catch(() => 'denied');
+    input.checked = permission === 'granted';
+    props.set({
+      notify: input.checked
+    });
+    setNotice(permission === 'granted' ? '' : 'Allow notifications in your browser’s site settings to enable them.');
+  };
+  return [(() => {
+    var _el$ = _tmpl$$8(),
+      _el$2 = _el$.firstChild,
+      _el$3 = _el$2.nextSibling;
+    _el$3.$$keydown = event => {
+      if (event.key === 'Enter') event.currentTarget.blur();
+    };
+    _el$3.addEventListener("change", articles);
+    createRenderEffect(() => _el$3.value = props.settings.load);
+    return _el$;
+  })(), (() => {
+    var _el$4 = _tmpl$2$3(),
+      _el$5 = _el$4.firstChild,
+      _el$6 = _el$5.nextSibling;
+    _el$6.addEventListener("change", notifications);
+    createRenderEffect(() => _el$6.disabled = !window.Notification);
+    createRenderEffect(() => _el$6.checked = !!props.settings.notify && window.Notification?.permission === 'granted');
+    return _el$4;
+  })(), createComponent(Show, {
+    get when() {
+      return !window.Notification || notice();
+    },
+    get children() {
+      var _el$7 = _tmpl$3$3();
+      insert(_el$7, () => notice() || 'Notifications are unavailable in this browser.');
+      return _el$7;
+    }
+  }), (() => {
+    var _el$8 = _tmpl$4(),
+      _el$9 = _el$8.firstChild,
+      _el$0 = _el$9.nextSibling;
+    _el$0.addEventListener("change", ({
+      currentTarget
+    }) => props.set({
+      invert: currentTarget.checked
+    }));
+    createRenderEffect(() => _el$0.checked = props.settings.invert);
+    return _el$8;
+  })()];
+};
 const objectUrl = (content, type = 'text/plain') => URL.createObjectURL(new Blob([content], {
   type
 }));
-
-// readAsText also recognizes UTF-16 files by their byte order mark.
 const readText = file => new Promise((resolve, reject) => {
   const reader = new FileReader();
   reader.onload = () => resolve(reader.result);
@@ -1539,54 +1573,45 @@ const readText = file => new Promise((resolve, reject) => {
   reader.readAsText(file);
 });
 const Output = props => (() => {
-  var _el$ = _tmpl$$d(),
-    _el$2 = _el$.firstChild;
-  _el$.$$click = event => event.currentTarget.firstChild.click();
-  insert(_el$, () => props.children, null);
+  var _el$1 = _tmpl$5(),
+    _el$10 = _el$1.firstChild;
+  _el$1.$$click = event => event.currentTarget.firstChild.click();
+  insert(_el$1, () => props.children, null);
   createRenderEffect(_p$ => {
     var _v$ = props.name,
       _v$2 = objectUrl(props.getContent(), props.type);
-    _v$ !== _p$.e && setAttribute(_el$2, "download", _p$.e = _v$);
-    _v$2 !== _p$.t && setAttribute(_el$2, "href", _p$.t = _v$2);
+    _v$ !== _p$.e && setAttribute(_el$10, "download", _p$.e = _v$);
+    _v$2 !== _p$.t && setAttribute(_el$10, "href", _p$.t = _v$2);
     return _p$;
   }, {
     e: undefined,
     t: undefined
   });
-  return _el$;
+  return _el$1;
 })();
 const Input = props => (() => {
-  var _el$3 = _tmpl$2$9(),
-    _el$4 = _el$3.firstChild;
-  spread(_el$3, mergeProps(props, {
-    "style": "cursor: pointer",
+  var _el$11 = _tmpl$6(),
+    _el$12 = _el$11.firstChild;
+  spread(_el$11, mergeProps(props, {
+    "style": "cursor: pointer; margin-bottom: 1em",
     "onClick": event => event.currentTarget.firstChild.click()
   }), false);
-  _el$4.addEventListener("change", event => props.onFiles(event.currentTarget.files));
-  insert(_el$3, () => props.children, null);
+  _el$12.addEventListener("change", event => props.onFiles(event.currentTarget.files));
+  insert(_el$11, () => props.children, null);
   createRenderEffect(_p$ => {
     var _v$3 = props.multiple,
       _v$4 = props.accept;
-    _v$3 !== _p$.e && (_el$4.multiple = _p$.e = _v$3);
-    _v$4 !== _p$.t && setAttribute(_el$4, "accept", _p$.t = _v$4);
+    _v$3 !== _p$.e && (_el$12.multiple = _p$.e = _v$3);
+    _v$4 !== _p$.t && setAttribute(_el$12, "accept", _p$.t = _v$4);
     return _p$;
   }, {
     e: undefined,
     t: undefined
   });
-  return _el$3;
+  return _el$11;
 })();
-delegateEvents(["click"]);
-
-var _tmpl$$c = /*#__PURE__*/template(`<h2>Settings`),
-  _tmpl$2$8 = /*#__PURE__*/template(`<div>Articles per feed<input type=text min=1 max=200>`),
-  _tmpl$3$3 = /*#__PURE__*/template(`<div><button><span>`),
-  _tmpl$4 = /*#__PURE__*/template(`<div>Dark menu<button><span>`),
-  _tmpl$5 = /*#__PURE__*/template(`<button class=blue title="export OPML"><span class="fa fa-download">`),
-  _tmpl$6 = /*#__PURE__*/template(`<div>Export OPML`),
-  _tmpl$7 = /*#__PURE__*/template(`<p>`);
-const General = props => {
-  const [state, setState] = createStore({
+const Feeds = props => {
+  const [state, setState] = createStore$1({
     drag: false,
     success: false,
     error: ''
@@ -1613,51 +1638,7 @@ const General = props => {
       });
     }
   };
-  return [_tmpl$$c(), (() => {
-    var _el$2 = _tmpl$2$8(),
-      _el$3 = _el$2.firstChild,
-      _el$4 = _el$3.nextSibling;
-    _el$4.addEventListener("change", event => props.set({
-      load: event.target.value
-    }));
-    createRenderEffect(() => _el$4.value = props.settings.load);
-    return _el$2;
-  })(), (() => {
-    var _el$5 = _tmpl$3$3(),
-      _el$6 = _el$5.firstChild,
-      _el$7 = _el$6.firstChild;
-    insert(_el$5, () => props.settings.notify ? 'Disable notifications' : 'Enable notifications', _el$6);
-    _el$6.$$click = () => {
-      !props.settings.notify && Notification.requestPermission();
-      props.set({
-        notify: !props.settings.notify
-      });
-    };
-    createRenderEffect(() => _el$7.className = props.settings.notify ? 'fa fa-bell-slash' : 'fa fa-bell');
-    return _el$5;
-  })(), (() => {
-    var _el$8 = _tmpl$4(),
-      _el$9 = _el$8.firstChild,
-      _el$0 = _el$9.nextSibling,
-      _el$1 = _el$0.firstChild;
-    _el$0.$$click = () => props.set({
-      invert: !props.settings.invert
-    });
-    createRenderEffect(() => _el$1.className = props.settings.invert ? 'fa fa-toggle-on' : 'fa fa-toggle-off');
-    return _el$8;
-  })(), (() => {
-    var _el$10 = _tmpl$6();
-      _el$10.firstChild;
-    insert(_el$10, createComponent(Output, {
-      getContent: () => stringify('Zen Reader export', props.feeds),
-      name: "exported feeds.opml",
-      type: "application/xml",
-      get children() {
-        return _tmpl$5();
-      }
-    }), null);
-    return _el$10;
-  })(), createComponent(Input, {
+  return createComponent(Input, {
     onFiles: importFiles,
     onDrop: event => {
       event.preventDefault();
@@ -1675,99 +1656,116 @@ const General = props => {
     get children() {
       var _el$13 = _tmpl$7();
       insert(_el$13, () => state.error || (state.success ? 'Successfully imported OPML' : 'Drop opml here to import'));
-      createRenderEffect(_$p => style(_el$13, `color: ${state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'}; border: 2px dashed; margin: 1.5em 0; padding: 1.5em; text-align: center; border-radius: 5px; width: 100%`, _$p));
+      createRenderEffect(_$p => style(_el$13, `color: ${state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'}; border: 2px dashed; margin: 1em 0; padding: 1.5em; text-align: center; border-radius: 5px; width: 100%; background: #57f1`, _$p));
       return _el$13;
     }
-  })];
+  });
 };
-delegateEvents(["click"]);
-
-var _tmpl$$8 = /*#__PURE__*/template(`<button class=red style=color:inherit><span class="fa fa-power-off icon"></span>Logout`),
-  _tmpl$2$5 = /*#__PURE__*/template(`<dialog open><div class="dark settings overflow"style=width:47em;height:30em><aside><nav class=grow><button><span class="icon fa fa-user-circle"></span>Login</button><button><span class="icon fa fa-wrench"></span>General</button></nav></aside><main class=spread style=position:relative>`);
-const nuke = () => {
-  window.onpagehide = null;
-  window.localStorage.removeItem('state');
-  window.localStorage.setItem('user', JSON.stringify({
+const logout = () => {
+  localStorage.removeItem('state');
+  localStorage.setItem('user', JSON.stringify({
     name: '',
     password: ''
   }));
-  window.location.assign('');
+  location.assign('');
 };
-const Settings = props => (() => {
-  var _el$ = _tmpl$2$5(),
-    _el$2 = _el$.firstChild,
-    _el$3 = _el$2.firstChild,
-    _el$4 = _el$3.firstChild,
-    _el$5 = _el$4.firstChild,
-    _el$6 = _el$5.nextSibling,
-    _el$8 = _el$3.nextSibling;
-  _el$.$$click = () => props.configure(false);
-  _el$2.$$click = event => event.stopPropagation();
-  _el$5.$$click = () => props.configure('Login');
-  _el$6.$$click = () => props.configure('General');
-  insert(_el$3, createComponent(Show, {
-    get when() {
-      return !api.rss2json;
-    },
+const Login = props => {
+  const login = event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    api.login(data.get('username'), data.get('password'));
+  };
+  return createComponent(Show, {
     get children() {
-      var _el$7 = _tmpl$$8();
-      _el$7.$$click = nuke;
-      return _el$7;
-    }
-  }), null);
-  insert(_el$8, createComponent(Show, {
-    get when() {
-      return props.configuring === 'Login';
-    },
-    get children() {
-      return createComponent(Login, {
-        get error() {
+      return [_tmpl$8(), createComponent(Show, {
+        get when() {
           return props.error;
+        },
+        get fallback() {
+          return (() => {
+            var _el$24 = _tmpl$10(),
+              _el$25 = _el$24.firstChild,
+              _el$26 = _el$25.nextSibling;
+            insert(_el$26, () => api.user.name);
+            return _el$24;
+          })();
+        },
+        get children() {
+          return [(() => {
+            var _el$15 = _tmpl$9();
+            insert(_el$15, (() => {
+              var _c$ = memo(() => props.error.status === 401);
+              return () => _c$() ? api.user.credentials ? 'Check your username and password.' : 'Sign in to your ZenReader server.' : props.error.message || String(props.error);
+            })());
+            return _el$15;
+          })(), (() => {
+            var _el$16 = _tmpl$0(),
+              _el$17 = _el$16.firstChild,
+              _el$18 = _el$17.firstChild,
+              _el$19 = _el$18.nextSibling,
+              _el$20 = _el$17.nextSibling,
+              _el$21 = _el$20.firstChild,
+              _el$22 = _el$21.nextSibling;
+            _el$16.addEventListener("submit", login);
+            createRenderEffect(() => _el$19.value = api.user.name || '');
+            createRenderEffect(() => _el$22.value = api.user.password || '');
+            return _el$16;
+          })()];
         }
-      });
+      }), (() => {
+        var _el$23 = _tmpl$1();
+        _el$23.$$click = logout;
+        return _el$23;
+      })()];
     }
-  }), null);
-  insert(_el$8, createComponent(Show, {
-    get when() {
-      return props.configuring === 'General';
-    },
-    get children() {
-      return createComponent(General, {
-        get set() {
-          return props.set;
-        },
-        get settings() {
-          return props.settings;
-        },
-        get feeds() {
-          return props.feeds;
-        },
-        get add() {
-          return props.replace;
-        }
-      });
-    }
-  }), null);
-  createRenderEffect(_p$ => {
-    var _v$ = {
-        'blue selected': props.configuring === 'Login'
-      },
-      _v$2 = {
-        'blue selected': props.configuring === 'General'
-      };
-    _p$.e = classList(_el$5, _v$, _p$.e);
-    _p$.t = classList(_el$6, _v$2, _p$.t);
-    return _p$;
-  }, {
-    e: undefined,
-    t: undefined
   });
-  return _el$;
-})();
-delegateEvents(["click"]);
+};
+const Settings = props => createComponent(Dialog, {
+  dismiss: () => props.configure(false),
+  get focusHeading() {
+    return memo(() => !!!props.error)() && props.configuring !== 'import';
+  },
+  get children() {
+    var _el$27 = _tmpl$12(),
+      _el$28 = _el$27.firstChild,
+      _el$29 = _el$28.firstChild;
+      _el$29.firstChild;
+    insert(_el$28, createComponent(General, {
+      get set() {
+        return props.set;
+      },
+      get settings() {
+        return props.settings;
+      }
+    }), _el$29);
+    insert(_el$28, createComponent(Login, {
+      get error() {
+        return props.error;
+      }
+    }), _el$29);
+    insert(_el$29, createComponent(Output, {
+      getContent: () => stringify('Zen Reader export', props.feeds),
+      name: "exported feeds.opml",
+      type: "application/xml",
+      get children() {
+        return _tmpl$11();
+      }
+    }), null);
+    insert(_el$28, createComponent(Feeds, {
+      get feeds() {
+        return props.feeds;
+      },
+      get add() {
+        return props.replace;
+      }
+    }), null);
+    return _el$27;
+  }
+});
+delegateEvents(["keydown", "click"]);
 
 var _tmpl$$7 = /*#__PURE__*/template(`<span class="icon fa fa-globe">`),
-  _tmpl$2$4 = /*#__PURE__*/template(`<img class=icon>`);
+  _tmpl$2$5 = /*#__PURE__*/template(`<img class=icon>`);
 const noicon = new Set();
 const url = url => `https://${url.split('/')[2]}/favicon.ico`;
 const handle = event => {
@@ -1777,14 +1775,14 @@ const handle = event => {
 const Favicon = ({
   src
 }) => noicon.has(url(src)) ? _tmpl$$7() : (() => {
-  var _el$2 = _tmpl$2$4();
+  var _el$2 = _tmpl$2$5();
   _el$2.addEventListener("error", handle);
   createRenderEffect(() => setAttribute(_el$2, "src", url(src)));
   return _el$2;
 })();
 
 var _tmpl$$6 = /*#__PURE__*/template(`<button class="shadow hover"><span><span class="icon fa fa-tags"></span></span><span>`),
-  _tmpl$2$3 = /*#__PURE__*/template(`<button class="shadow hover"><span class=overflow></span><span class=show></span><a class="hide fa fa-pencil">`),
+  _tmpl$2$4 = /*#__PURE__*/template(`<button class="shadow hover"><span class=overflow></span><span class=show></span><a class="hide fa fa-pencil">`),
   _tmpl$3$2 = /*#__PURE__*/template(`<aside><button class=shadow><span class="fa fa-rss icon"></span>Subscribe</button><nav class="grow overflow spread"></nav><footer><button title="switch theme"><span class="fa fa-adjust"></span></button><button title=settings><span>`);
 const tags = feeds => [...new Set(feeds.flatMap(feed => feed.tags ?? []))].map(name => ({
   name,
@@ -1803,7 +1801,7 @@ const Category = props => (() => {
   return _el$;
 })();
 const MenuItem = props => (() => {
-  var _el$5 = _tmpl$2$3(),
+  var _el$5 = _tmpl$2$4(),
     _el$6 = _el$5.firstChild,
     _el$7 = _el$6.nextSibling,
     _el$8 = _el$7.nextSibling;
@@ -1919,43 +1917,54 @@ const Header = props => (() => {
 })();
 delegateEvents(["input", "click"]);
 
-var _tmpl$$4 = /*#__PURE__*/template(`<dialog open><main class="dark spread"style=width:35em><h2></h2><div><input class=grow id=title placeholder=Title type=text></div><div><input class=grow id=url placeholder=Link type=url></div><div><input class=grow id=tags placeholder=Tags type=text></div><div><button class=blue style="margin:1.5em 0"><span class="icon fa fa-floppy-o"></span>Save`),
-  _tmpl$2$2 = /*#__PURE__*/template(`<button class=red><span class="icon fa fa-trash"></span>Delete`),
-  _tmpl$3$1 = /*#__PURE__*/template(`<span>`);
-const values = () => [{
-  title: document.querySelector('#title').value,
-  url: document.querySelector('#url').value,
-  tags: document.querySelector('#tags').value.split(', ').filter(Boolean)
-}];
-const Edit = props => (() => {
-  var _el$ = _tmpl$$4(),
-    _el$2 = _el$.firstChild,
-    _el$3 = _el$2.firstChild,
-    _el$4 = _el$3.nextSibling,
-    _el$5 = _el$4.firstChild,
-    _el$6 = _el$4.nextSibling,
-    _el$7 = _el$6.firstChild,
-    _el$8 = _el$6.nextSibling,
-    _el$9 = _el$8.firstChild,
-    _el$0 = _el$8.nextSibling,
-    _el$1 = _el$0.firstChild;
-  _el$.$$click = () => props.replace([]);
-  _el$2.$$click = event => event.stopPropagation();
-  insert(_el$3, () => props.old.title ? 'Edit' : 'Subscribe');
-  insert(_el$0, (() => {
-    var _c$ = memo(() => !!props.old.title);
-    return () => _c$() ? (() => {
-      var _el$10 = _tmpl$2$2();
-      _el$10.$$click = () => props.replace([], props.old);
-      return _el$10;
-    })() : _tmpl$3$1();
-  })(), _el$1);
-  _el$1.$$click = () => props.replace(values(), props.old);
-  createRenderEffect(() => _el$5.value = props.old.title || '');
-  createRenderEffect(() => _el$7.value = props.old.url || '');
-  createRenderEffect(() => _el$9.value = props.old.tags?.join(', ') ?? '');
-  return _el$;
-})();
+var _tmpl$$4 = /*#__PURE__*/template(`<button>Remove`),
+  _tmpl$2 = /*#__PURE__*/template(`<button>Cancel`),
+  _tmpl$3$1 = /*#__PURE__*/template(`<main style="width:min(35em, 100% - 1.5rem)"><section><p><b>Title</b><input type=text placeholder=Blog autofocus style=width:100%></p><p><b>Link</b><input type=text placeholder=https://example.com/feed.xml style=width:100%></p><p><b>Tags</b><input type=text placeholder="example, tag"style=width:100%></p></section><footer><button>`);
+const Edit = props => createComponent(Dialog, {
+  get dismiss() {
+    return props.cancel;
+  },
+  get children() {
+    var _el$ = _tmpl$3$1(),
+      _el$2 = _el$.firstChild,
+      _el$3 = _el$2.firstChild,
+      _el$4 = _el$3.firstChild,
+      _el$5 = _el$4.nextSibling,
+      _el$6 = _el$3.nextSibling,
+      _el$7 = _el$6.firstChild,
+      _el$8 = _el$7.nextSibling,
+      _el$9 = _el$6.nextSibling,
+      _el$0 = _el$9.firstChild,
+      _el$1 = _el$0.nextSibling,
+      _el$10 = _el$2.nextSibling,
+      _el$13 = _el$10.firstChild;
+    insert(_el$10, createComponent(Show, {
+      get when() {
+        return props.old.title;
+      },
+      get children() {
+        var _el$11 = _tmpl$$4();
+        _el$11.$$click = () => props.replace([], props.old);
+        return _el$11;
+      }
+    }), _el$13);
+    insert(_el$10, createComponent(Show, {
+      get when() {
+        return !props.old.title;
+      },
+      get children() {
+        var _el$12 = _tmpl$2();
+        addEventListener(_el$12, "click", props.cancel, true);
+        return _el$12;
+      }
+    }), _el$13);
+    insert(_el$13, () => props.old.title ? 'Save changes' : 'Subscribe');
+    createRenderEffect(() => _el$5.value = props.old.title || '');
+    createRenderEffect(() => _el$8.value = props.old.url || '');
+    createRenderEffect(() => _el$1.value = props.old.tags?.join(', ') || '');
+    return _el$;
+  }
+});
 delegateEvents(["click"]);
 
 var _tmpl$$3 = /*#__PURE__*/template(`<time>`);
@@ -2000,7 +2009,7 @@ const Time = ({
 })();
 
 var _tmpl$$2 = /*#__PURE__*/template(`<div><header class=gray><button title="mark as unread"class="fa fa-eye-slash"></button></header><div>`),
-  _tmpl$2$1 = /*#__PURE__*/template(`<article class=shadow><header><strong><a target=_blank>`);
+  _tmpl$2$2 = /*#__PURE__*/template(`<article class=shadow><header><strong><a target=_blank>`);
 const Article = props => {
   const [open, setState] = createSignal(false);
   const close = isread => {
@@ -2008,7 +2017,7 @@ const Article = props => {
     setState(!open());
   };
   return (() => {
-    var _el$ = _tmpl$2$1(),
+    var _el$ = _tmpl$2$2(),
       _el$2 = _el$.firstChild,
       _el$3 = _el$2.firstChild,
       _el$4 = _el$3.firstChild;
@@ -2060,7 +2069,7 @@ const Article = props => {
 delegateEvents(["click"]);
 
 var _tmpl$$1 = /*#__PURE__*/template(`<a>`),
-  _tmpl$2 = /*#__PURE__*/template(`<div class="overflow grow">`),
+  _tmpl$2$1 = /*#__PURE__*/template(`<div class="overflow grow">`),
   _tmpl$3 = /*#__PURE__*/template(`<h1 class=serif>`);
 const background = props => {
   if (!props.feeds.length) return 'Welcome';
@@ -2079,7 +2088,7 @@ const articles = props => props.selected.flatMap(feed => props.articles[feed] ||
   return props.settings.showread || !props.read[article.id];
 }).sort((a, b) => b.date - a.date);
 const Articles = props => (() => {
-  var _el$2 = _tmpl$2();
+  var _el$2 = _tmpl$2$1();
   insert(_el$2, createComponent(For, {
     get each() {
       return articles(props);
@@ -2117,9 +2126,13 @@ const App = props => [createComponent(Show, {
       get old() {
         return props.editing;
       },
+      get feeds() {
+        return props.feeds;
+      },
       get replace() {
         return props.replace;
-      }
+      },
+      cancel: () => props.edit(false)
     });
   }
 }), createComponent(Show, {
@@ -2131,7 +2144,7 @@ const App = props => [createComponent(Show, {
   }
 }), createComponent(Menu, props), (() => {
   var _el$ = _tmpl$();
-  _el$.addEventListener("dragover", () => props.configure('General'));
+  _el$.addEventListener("dragover", () => props.configure('import'));
   insert(_el$, createComponent(Header, mergeProps(() => props.settings, {
     get set() {
       return props.set;
@@ -2147,7 +2160,7 @@ const App = props => [createComponent(Show, {
   return _el$;
 })()];
 
-const [state, setState] = createStore(api.init());
+const [state, setState] = createStore$1(api.init());
 async function fetchFeed(feed) {
   try {
     const items = await api.articles(feed.url);

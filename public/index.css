@@ -2,8 +2,8 @@ body {
   font: 16px/1.6 "PT Sans", system-ui, sans-serif;
   font-size: calc(0.9em + 0.2vw);
   margin: 0;
-  background: light-dark(#ffffff, #1c1d26);
-  color: light-dark(#1c1d26, #ffffff);
+  background: light-dark(#ffffff, #282834);
+  color: light-dark(#282834, #ffffff);
 }
 
 body, dialog {
@@ -109,8 +109,8 @@ thead, tr:hover {
 }
 
 dialog {
-  background: light-dark(rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0.6));
-  backdrop-filter: blur(12px);
+  background: rgba(51%, 53%, 59%, 0.1);
+  backdrop-filter: blur(8px);
   border: none;
   padding: 6% 0;
 }
@@ -155,24 +155,60 @@ body > main {
   box-shadow: 0 0 0 1px rgba(51%, 53%, 59%, 0.22);
 }
 
-dialog main h2 {
+dialog main {
+  background: light-dark(#ffffff, #282834);
+  color: light-dark(#282834, #ffffff);
+  box-shadow: 0 0 2em light-dark(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0));
+}
+dialog h1 {
+  font-size: 1.6em;
   font-weight: inherit;
-  margin: 1.25em auto;
+  margin: 0;
 }
-dialog main div {
-  margin: 0.5em 2.5em;
+dialog p {
+  margin: 0.75em 0;
 }
-dialog main button, dialog main input {
-  background: rgba(51%, 53%, 59%, 0.16);
+dialog b {
+  display: block;
+  margin: 0.5em 0;
+}
+dialog input {
   border-radius: 5px;
-  padding: 0.5em 1.2em;
+  padding: 0.4em 1em;
+  appearance: textfield;
+  background: rgba(51%, 53%, 59%, 0.06);
+  box-sizing: border-box;
+  box-shadow: 0 0 0 1px rgba(51%, 53%, 59%, 0.3);
+  line-height: 2;
 }
-dialog main button:hover {
-  background: rgba(51%, 53%, 59%, 0.4);
-  color: inherit;
+dialog input:focus {
+  box-shadow: 0 0 0 2px #57f;
 }
-dialog main input:focus {
-  box-shadow: 0 0 0px 1.5px #46f inset;
+dialog button {
+  background: light-dark(rgba(102, 136, 255, 0.2), rgba(51%, 53%, 59%, 0.12));
+  color: light-dark(#20f, #fff);
+  padding: 0.4em 1em;
+  border-radius: 5px;
+}
+dialog button:hover {
+  color: light-dark(#00d, #fff);
+  background: light-dark(rgba(85, 119, 255, 0.5333333333), rgba(51%, 53%, 59%, 0.4));
+}
+dialog header, dialog section, dialog footer {
+  padding: 1em 3em;
+}
+dialog footer {
+  background: rgba(51%, 53%, 59%, 0.04);
+  border-top: 1px solid rgba(51%, 53%, 59%, 0.14);
+}
+dialog header button, dialog footer button {
+  margin: 0.5em 0;
+}
+
+dialog main p:not(:has(input[type=text]), :first-of-type) {
+  margin: 0;
+  padding: 1em 0;
+  border-top: 1px solid rgba(51%, 53%, 59%, 0.2);
 }
 
 strong, b {
@@ -180,24 +216,12 @@ strong, b {
 }
 
 .dark {
-  background: #1c1d26;
+  background: #282834;
   color: #ffffff;
 }
 
 .gray {
   color: light-dark(#666d7c, #a1abba);
-}
-
-.red:hover, .red.selected {
-  background: #f24;
-}
-
-.blue:hover, .blue.selected {
-  background: #46f;
-}
-
-.green:hover, .green.selected {
-  background: #0d3;
 }
 
 .serif {
@@ -237,12 +261,4 @@ strong, b {
 
 .hover:not(:hover) .hide, .hover:hover .show {
   display: none;
-}
-
-.settings {
-  display: flex;
-}
-.settings main button, .settings main input {
-  text-align: center;
-  width: 3em;
 }

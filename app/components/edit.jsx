@@ -1,21 +1,21 @@
-const values = () => [{
-  title: document.querySelector('#title').value,
-  url: document.querySelector('#url').value,
-  tags: document.querySelector('#tags').value.split(', ').filter(Boolean)
-}];
+import {createSignal} from 'solid-js';
+import Dialog from './dialog.jsx';
 
-const Edit = props =>
-  <dialog open onClick={() => props.replace([])}>
-    <main className="dark spread"  onClick={event => event.stopPropagation()} style="width: 35em">
-      <h2>{props.old.title ? 'Edit' : 'Subscribe'}</h2>
-      <div><input className="grow" id="title" placeholder="Title" type="text" value={props.old.title || ''} /></div>
-      <div><input className="grow" id="url" placeholder="Link" type="url" value={props.old.url || ''} /></div>
-      <div><input className="grow" id="tags" placeholder="Tags" type="text" value={props.old.tags?.join(', ') ?? ''} /></div>
-      <div>
-        {props.old.title ? <button className="red" onClick={() => props.replace([], props.old)}><span className="icon fa fa-trash" />Delete</button> : <span />}
-        <button style="margin: 1.5em 0" className="blue" onClick={() => props.replace(values(), props.old)}><span className="icon fa fa-floppy-o" />Save</button>
-      </div>
-    </main>
-  </dialog>
+const feedUrl = value => /^https?:\/\//i.test(value) && URL.canParse(value) ? new URL(value) : null;
+
+const Edit = props => <Dialog dismiss={props.cancel}>
+  <main style="width: min(35em, 100% - 1.5rem)">
+    <section>
+      <p><b>Title</b><input type="text" style="width: 100%" value={props.old.title || ''} placeholder="Blog" autofocus /></p>
+      <p><b>Link</b><input style="width: 100%" type="text" value={props.old.url || ''} placeholder="https://example.com/feed.xml" /></p>
+      <p><b>Tags</b><input type="text" style="width: 100%" value={props.old.tags?.join(', ') || ''} placeholder="example, tag" /></p>
+    </section>
+    <footer>
+      <Show when={props.old.title}><button onClick={() => props.replace([], props.old)}>Remove</button></Show>
+      <Show when={!props.old.title}><button onClick={props.cancel}>Cancel</button></Show>
+      <button>{props.old.title ? 'Save changes' : 'Subscribe'}</button>
+    </footer>
+  </main>
+</Dialog>;
 
 export default Edit;
