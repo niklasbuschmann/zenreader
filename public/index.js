@@ -1282,7 +1282,7 @@ var _tmpl$$8 = /*#__PURE__*/template(`<p><b>Articles per feed</b><input type=num
   _tmpl$7 = /*#__PURE__*/template(`<h3>Login`),
   _tmpl$8 = /*#__PURE__*/template(`<form style="margin:2em 0"><input name=username autocomplete=username placeholder=username autofocus required><input name=password type=password placeholder=password autocomplete=current-password><button type=submit style=line-height:2em>Sign in`),
   _tmpl$9 = /*#__PURE__*/template(`<p><b>Export OPML</b><a download="exported feeds.opml"class="fa fa-download"aria-label="Export OPML">`),
-  _tmpl$0 = /*#__PURE__*/template(`<main style="width:min(40em, 100% - 1.5rem)"><section class=spread><h2 style=justify-content:center>Settings`);
+  _tmpl$0 = /*#__PURE__*/template(`<main><section class=spread><h2 style=justify-content:center>Settings`);
 const General = props => {
   const articles = ({
     currentTarget: input
@@ -1638,7 +1638,7 @@ delegateEvents(["input", "click"]);
 
 var _tmpl$$4 = /*#__PURE__*/template(`<button>Remove`),
   _tmpl$2$2 = /*#__PURE__*/template(`<button>Cancel`),
-  _tmpl$3$1 = /*#__PURE__*/template(`<main style="width:min(35em, 100% - 1.5rem)"><section><p><b>Title</b><input id=title type=text placeholder=Blog autofocus style=width:100%></p><p><b>Link</b><input id=url type=text placeholder=https://example.com/feed.xml style=width:100%></p><p><b>Tags</b><input id=tags type=text placeholder="example, tag"style=width:100%></p></section><footer><button>`);
+  _tmpl$3$1 = /*#__PURE__*/template(`<main><section><p><b>Title</b><input id=title type=text placeholder=Blog autofocus style=width:100%></p><p><b>Link</b><input id=url type=text placeholder=https://example.com/feed.xml style=width:100%></p><p><b>Tags</b><input id=tags type=text placeholder="example, tag"style=width:100%></p></section><footer><button>`);
 const values = () => [{
   title: document.querySelector('#title').value,
   url: document.querySelector('#url').value,

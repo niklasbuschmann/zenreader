@@ -87,7 +87,7 @@ const Login = props => <Show when={props.error && !props.loading}>
 
 const Settings = props =>
   <Dialog dismiss={() => props.configure(false)}>
-    <main style="width: min(40em, 100% - 1.5rem)">
+    <main>
       <section class="spread">
         <h2 style="justify-content: center">Settings</h2>
         <Login error={props.error} loading={props.loading} />

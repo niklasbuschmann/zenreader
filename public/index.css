@@ -152,6 +152,7 @@ body > main {
 }
 
 dialog main {
+  width: min(40em, 100% - 1.5rem);
   background: light-dark(#ffffff, #282834);
   color: light-dark(#282834, #ffffff);
   box-shadow: 0 0 2em light-dark(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0));

@@ -8,7 +8,7 @@ const values = () => [{
 }];
 
 const Edit = props => <Dialog dismiss={props.cancel}>
-  <main style="width: min(35em, 100% - 1.5rem)">
+  <main>
     <section>
       <p><b>Title</b><input id="title" type="text" style="width: 100%" value={props.old.title || ''} placeholder="Blog" autofocus /></p>
       <p><b>Link</b><input id="url" style="width: 100%" type="text" value={props.old.url || ''} placeholder="https://example.com/feed.xml" /></p>
