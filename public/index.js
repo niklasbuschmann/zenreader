@@ -1919,7 +1919,12 @@ delegateEvents(["input", "click"]);
 
 var _tmpl$$4 = /*#__PURE__*/template(`<button>Remove`),
   _tmpl$2 = /*#__PURE__*/template(`<button>Cancel`),
-  _tmpl$3$1 = /*#__PURE__*/template(`<main style="width:min(35em, 100% - 1.5rem)"><section><p><b>Title</b><input type=text placeholder=Blog autofocus style=width:100%></p><p><b>Link</b><input type=text placeholder=https://example.com/feed.xml style=width:100%></p><p><b>Tags</b><input type=text placeholder="example, tag"style=width:100%></p></section><footer><button>`);
+  _tmpl$3$1 = /*#__PURE__*/template(`<main style="width:min(35em, 100% - 1.5rem)"><section><p><b>Title</b><input id=title type=text placeholder=Blog autofocus style=width:100%></p><p><b>Link</b><input id=url type=text placeholder=https://example.com/feed.xml style=width:100%></p><p><b>Tags</b><input id=tags type=text placeholder="example, tag"style=width:100%></p></section><footer><button>`);
+const values = () => [{
+  title: document.querySelector('#title').value,
+  url: document.querySelector('#url').value,
+  tags: document.querySelector('#tags').value.split(', ').filter(Boolean)
+}];
 const Edit = props => createComponent(Dialog, {
   get dismiss() {
     return props.cancel;
@@ -1958,6 +1963,7 @@ const Edit = props => createComponent(Dialog, {
         return _el$12;
       }
     }), _el$13);
+    _el$13.$$click = () => props.replace(values(), props.old);
     insert(_el$13, () => props.old.title ? 'Save changes' : 'Subscribe');
     createRenderEffect(() => _el$5.value = props.old.title || '');
     createRenderEffect(() => _el$8.value = props.old.url || '');
