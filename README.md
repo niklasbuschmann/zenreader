@@ -13,14 +13,15 @@ node server.js 8080
 
 ### Using rss2json
 
-Zenreader uses [rss2json](https://rss2json.com/docs) by default to fetch up to 10 articles per feed.
+If the Node backend is unavailable, Zenreader uses [rss2json](https://rss2json.com/docs) to fetch up to 10 articles per feed.
 This mode saves subscriptions, settings and read marks in your browser. Use OPML to copy subscriptions from your Node account.
-For static hosting, serve `public/`. To use the Node server, turn off **Use rss2json** under **Settings → Login**. The browser remembers your choice.
+For static hosting, serve `public/`.
 
 ### Users
 
 The installation comes preconfigured for a single default user named `user` with an empty password.
-You can change this by editing `users.json`.
+To change the credentials, edit `users.json` and restart the Node server.
+If the server rejects the default or saved credentials, Zenreader opens the sign-in form. Enter the username and password configured in `users.json`.
 
 ### Server
 

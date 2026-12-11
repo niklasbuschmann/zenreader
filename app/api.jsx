@@ -10,9 +10,10 @@ const login = (name, password) => {
 };
 
 const query = async (url, body) => {
+  const credentials = new TextEncoder().encode(user.name + ':' + user.password);
   const response = await fetch(url, {
     headers: {
-      Authorization: `Basic ${btoa(user.name + ':' + user.password)}`,
+      Authorization: 'Basic ' + btoa(String.fromCharCode(...credentials)),
       'Content-Type': 'application/json'
     },
     method: body === undefined ? 'GET' : 'PUT',
@@ -35,9 +36,11 @@ const load = async () => {
     return state;
   }
   return query('api/').then(response => response.json()).catch(error => {
-    console.log('Could not connect to backend. Falling back to rss2json.')
+    if (error.status === 401) return {error, configuring: 'Login'};
+    console.log('Could not connect to backend. Falling back to rss2json.');
     console.error(error);
     rss2json = true;
+    return load();
   });
 };
 
@@ -82,4 +85,4 @@ const init = () => ({
   error: false
 });
 
-export default {rss2json, user, login, load, save, articles, notify, init};
+export default {get rss2json() { return rss2json; }, user, login, load, save, articles, notify, init};

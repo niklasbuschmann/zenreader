@@ -1366,9 +1366,10 @@ const login = (name, password) => {
   location.assign('');
 };
 const query = async (url, body) => {
+  const credentials = new TextEncoder().encode(user.name + ':' + user.password);
   const response = await fetch(url, {
     headers: {
-      Authorization: `Basic ${btoa(user.name + ':' + user.password)}`,
+      Authorization: 'Basic ' + btoa(String.fromCharCode(...credentials)),
       'Content-Type': 'application/json'
     },
     method: body === undefined ? 'GET' : 'PUT',
@@ -1390,9 +1391,14 @@ const load = async () => {
     return state;
   }
   return query('api/').then(response => response.json()).catch(error => {
+    if (error.status === 401) return {
+      error,
+      configuring: 'Login'
+    };
     console.log('Could not connect to backend. Falling back to rss2json.');
     console.error(error);
     rss2json = true;
+    return load();
   });
 };
 const save = async (param, value) => {
@@ -1432,7 +1438,9 @@ const init = () => ({
   error: false
 });
 var api = {
-  rss2json,
+  get rss2json() {
+    return rss2json;
+  },
   user,
   login,
   load,
@@ -1488,8 +1496,8 @@ var _tmpl$$8 = /*#__PURE__*/template(`<p><b>Articles per feed</b><input type=num
   _tmpl$8 = /*#__PURE__*/template(`<h3>Server account`),
   _tmpl$9 = /*#__PURE__*/template(`<p role=alert>`),
   _tmpl$0 = /*#__PURE__*/template(`<form class=settings-login><label>Username<input name=username autocomplete=username autofocus required></label><label>Password<input name=password type=password autocomplete=current-password></label><button class=settings-action type=submit>Sign in`),
-  _tmpl$1 = /*#__PURE__*/template(`<button class=settings-action type=button>Logout`),
-  _tmpl$10 = /*#__PURE__*/template(`<p>Signed in as <b>`),
+  _tmpl$1 = /*#__PURE__*/template(`<p>Signed in as <b>`),
+  _tmpl$10 = /*#__PURE__*/template(`<button class=settings-action type=button>Logout`),
   _tmpl$11 = /*#__PURE__*/template(`<button><span class="fa fa-download">`),
   _tmpl$12 = /*#__PURE__*/template(`<main style="width:min(40em, 100% - 1.5rem)"><section class=spread><p><b>Export OPML`);
 const General = props => {
@@ -1673,19 +1681,26 @@ const Login = props => {
     api.login(data.get('username'), data.get('password'));
   };
   return createComponent(Show, {
+    get when() {
+      return memo(() => !!!props.loading)() && !api.rss2json;
+    },
     get children() {
       return [_tmpl$8(), createComponent(Show, {
         get when() {
           return props.error;
         },
         get fallback() {
-          return (() => {
-            var _el$24 = _tmpl$10(),
-              _el$25 = _el$24.firstChild,
-              _el$26 = _el$25.nextSibling;
-            insert(_el$26, () => api.user.name);
-            return _el$24;
-          })();
+          return [(() => {
+            var _el$20 = _tmpl$1(),
+              _el$21 = _el$20.firstChild,
+              _el$22 = _el$21.nextSibling;
+            insert(_el$22, () => api.user.name);
+            return _el$20;
+          })(), (() => {
+            var _el$23 = _tmpl$10();
+            _el$23.$$click = logout;
+            return _el$23;
+          })()];
         },
         get children() {
           return [(() => {
@@ -1699,21 +1714,13 @@ const Login = props => {
             var _el$16 = _tmpl$0(),
               _el$17 = _el$16.firstChild,
               _el$18 = _el$17.firstChild,
-              _el$19 = _el$18.nextSibling,
-              _el$20 = _el$17.nextSibling,
-              _el$21 = _el$20.firstChild,
-              _el$22 = _el$21.nextSibling;
+              _el$19 = _el$18.nextSibling;
             _el$16.addEventListener("submit", login);
             createRenderEffect(() => _el$19.value = api.user.name || '');
-            createRenderEffect(() => _el$22.value = api.user.password || '');
             return _el$16;
           })()];
         }
-      }), (() => {
-        var _el$23 = _tmpl$1();
-        _el$23.$$click = logout;
-        return _el$23;
-      })()];
+      })];
     }
   });
 };
@@ -1723,24 +1730,27 @@ const Settings = props => createComponent(Dialog, {
     return memo(() => !!!props.error)() && props.configuring !== 'import';
   },
   get children() {
-    var _el$27 = _tmpl$12(),
-      _el$28 = _el$27.firstChild,
-      _el$29 = _el$28.firstChild;
-      _el$29.firstChild;
-    insert(_el$28, createComponent(General, {
+    var _el$24 = _tmpl$12(),
+      _el$25 = _el$24.firstChild,
+      _el$26 = _el$25.firstChild;
+      _el$26.firstChild;
+    insert(_el$25, createComponent(General, {
       get set() {
         return props.set;
       },
       get settings() {
         return props.settings;
       }
-    }), _el$29);
-    insert(_el$28, createComponent(Login, {
+    }), _el$26);
+    insert(_el$25, createComponent(Login, {
       get error() {
         return props.error;
+      },
+      get loading() {
+        return props.loading;
       }
-    }), _el$29);
-    insert(_el$29, createComponent(Output, {
+    }), _el$26);
+    insert(_el$26, createComponent(Output, {
       getContent: () => stringify('Zen Reader export', props.feeds),
       name: "exported feeds.opml",
       type: "application/xml",
@@ -1748,7 +1758,7 @@ const Settings = props => createComponent(Dialog, {
         return _tmpl$11();
       }
     }), null);
-    insert(_el$28, createComponent(Feeds, {
+    insert(_el$25, createComponent(Feeds, {
       get feeds() {
         return props.feeds;
       },
@@ -1756,7 +1766,7 @@ const Settings = props => createComponent(Dialog, {
         return props.replace;
       }
     }), null);
-    return _el$27;
+    return _el$24;
   }
 });
 delegateEvents(["keydown", "click"]);

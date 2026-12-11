@@ -100,19 +100,21 @@ const Login = props => {
     api.login(data.get('username'), data.get('password'));
   };
 
-  return <Show>
+  return <Show when={!props.loading && !api.rss2json}>
     <h3>Server account</h3>
-    <Show when={props.error} fallback={<p>Signed in as <b>{api.user.name}</b></p>}>
+    <Show when={props.error} fallback={<>
+      <p>Signed in as <b>{api.user.name}</b></p>
+      <button class="settings-action" type="button" onClick={logout}>Logout</button>
+    </>}>
       <p role="alert">{props.error.status === 401
         ? (api.user.credentials ? 'Check your username and password.' : 'Sign in to your ZenReader server.')
         : props.error.message || String(props.error)}</p>
       <form class="settings-login" onSubmit={login}>
         <label>Username<input name="username" autocomplete="username" autofocus required value={api.user.name || ''} /></label>
-        <label>Password<input name="password" type="password" autocomplete="current-password" value={api.user.password || ''} /></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" /></label>
         <button class="settings-action" type="submit">Sign in</button>
       </form>
     </Show>
-    <button class="settings-action" type="button" onClick={logout}>Logout</button>
   </Show>;
 };
 
@@ -123,7 +125,7 @@ const Settings = props =>
     <main style="width: min(40em, 100% - 1.5rem)">
       <section class="spread">
         <General set={props.set} settings={props.settings} />
-        <Login error={props.error} />
+        <Login error={props.error} loading={props.loading} />
         <p><b>Export OPML</b><Output getContent={() => stringify('Zen Reader export', props.feeds)} name="exported feeds.opml" type="application/xml"><button><span class="fa fa-download"></span></button></Output></p>
         <Feeds feeds={props.feeds} add={props.replace} />
       </section>
