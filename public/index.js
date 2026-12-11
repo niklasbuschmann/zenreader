@@ -583,123 +583,6 @@ function Show(props) {
   }, undefined, undefined);
 }
 
-const booleans = ["allowfullscreen", "async", "alpha",
-"autofocus",
-"autoplay", "checked", "controls", "default", "disabled", "formnovalidate", "hidden",
-"indeterminate", "inert",
-"ismap", "loop", "multiple", "muted", "nomodule", "novalidate", "open", "playsinline", "readonly", "required", "reversed", "seamless",
-"selected", "adauctionheaders",
-"browsingtopics",
-"credentialless",
-"defaultchecked", "defaultmuted", "defaultselected", "defer", "disablepictureinpicture", "disableremoteplayback", "preservespitch",
-"shadowrootclonable", "shadowrootcustomelementregistry",
-"shadowrootdelegatesfocus", "shadowrootserializable",
-"sharedstoragewritable"
-];
-const Properties = /*#__PURE__*/new Set([
-"className", "value",
-"readOnly", "noValidate", "formNoValidate", "isMap", "noModule", "playsInline", "adAuctionHeaders",
-"allowFullscreen", "browsingTopics",
-"defaultChecked", "defaultMuted", "defaultSelected", "disablePictureInPicture", "disableRemotePlayback", "preservesPitch", "shadowRootClonable", "shadowRootCustomElementRegistry",
-"shadowRootDelegatesFocus", "shadowRootSerializable",
-"sharedStorageWritable",
-...booleans]);
-const ChildProperties = /*#__PURE__*/new Set(["innerHTML", "textContent", "innerText", "children"]);
-const Aliases = /*#__PURE__*/Object.assign(Object.create(null), {
-  className: "class",
-  htmlFor: "for"
-});
-const PropAliases = /*#__PURE__*/Object.assign(Object.create(null), {
-  class: "className",
-  novalidate: {
-    $: "noValidate",
-    FORM: 1
-  },
-  formnovalidate: {
-    $: "formNoValidate",
-    BUTTON: 1,
-    INPUT: 1
-  },
-  ismap: {
-    $: "isMap",
-    IMG: 1
-  },
-  nomodule: {
-    $: "noModule",
-    SCRIPT: 1
-  },
-  playsinline: {
-    $: "playsInline",
-    VIDEO: 1
-  },
-  readonly: {
-    $: "readOnly",
-    INPUT: 1,
-    TEXTAREA: 1
-  },
-  adauctionheaders: {
-    $: "adAuctionHeaders",
-    IFRAME: 1
-  },
-  allowfullscreen: {
-    $: "allowFullscreen",
-    IFRAME: 1
-  },
-  browsingtopics: {
-    $: "browsingTopics",
-    IMG: 1
-  },
-  defaultchecked: {
-    $: "defaultChecked",
-    INPUT: 1
-  },
-  defaultmuted: {
-    $: "defaultMuted",
-    AUDIO: 1,
-    VIDEO: 1
-  },
-  defaultselected: {
-    $: "defaultSelected",
-    OPTION: 1
-  },
-  disablepictureinpicture: {
-    $: "disablePictureInPicture",
-    VIDEO: 1
-  },
-  disableremoteplayback: {
-    $: "disableRemotePlayback",
-    AUDIO: 1,
-    VIDEO: 1
-  },
-  preservespitch: {
-    $: "preservesPitch",
-    AUDIO: 1,
-    VIDEO: 1
-  },
-  shadowrootclonable: {
-    $: "shadowRootClonable",
-    TEMPLATE: 1
-  },
-  shadowrootdelegatesfocus: {
-    $: "shadowRootDelegatesFocus",
-    TEMPLATE: 1
-  },
-  shadowrootserializable: {
-    $: "shadowRootSerializable",
-    TEMPLATE: 1
-  },
-  sharedstoragewritable: {
-    $: "sharedStorageWritable",
-    IFRAME: 1,
-    IMG: 1
-  }
-});
-function getPropAlias(prop, tagName) {
-  const a = PropAliases[prop];
-  return typeof a === "object" ? a[tagName] ? a["$"] : undefined : a;
-}
-const DelegatedEvents = /*#__PURE__*/new Set(["beforeinput", "click", "dblclick", "contextmenu", "focusin", "focusout", "input", "keydown", "keyup", "mousedown", "mousemove", "mouseout", "mouseover", "mouseup", "pointerdown", "pointermove", "pointerout", "pointerover", "pointerup", "touchend", "touchmove", "touchstart"]);
-
 const memo = fn => createMemo(() => fn());
 
 function reconcileArrays(parentNode, a, b) {
@@ -795,9 +678,6 @@ function delegateEvents(eventNames, document = window.document) {
 function setAttribute(node, name, value) {
   if (value == null) node.removeAttribute(name);else node.setAttribute(name, value);
 }
-function setBoolAttribute(node, name, value) {
-  value ? node.setAttribute(name, "") : node.removeAttribute(name);
-}
 function className(node, value) {
   if (value == null) node.removeAttribute("class");else node.className = value;
 }
@@ -812,124 +692,13 @@ function addEventListener(node, name, handler, delegate) {
     node.addEventListener(name, handler[0] = e => handlerFn.call(node, handler[1], e));
   } else node.addEventListener(name, handler, typeof handler !== "function" && handler);
 }
-function classList(node, value, prev = {}) {
-  const classKeys = Object.keys(value || {}),
-    prevKeys = Object.keys(prev);
-  let i, len;
-  for (i = 0, len = prevKeys.length; i < len; i++) {
-    const key = prevKeys[i];
-    if (!key || key === "undefined" || value[key]) continue;
-    toggleClassKey(node, key, false);
-    delete prev[key];
-  }
-  for (i = 0, len = classKeys.length; i < len; i++) {
-    const key = classKeys[i],
-      classValue = !!value[key];
-    if (!key || key === "undefined" || prev[key] === classValue || !classValue) continue;
-    toggleClassKey(node, key, true);
-    prev[key] = classValue;
-  }
-  return prev;
-}
-function style(node, value, prev) {
-  if (!value) return prev ? setAttribute(node, "style") : value;
-  const nodeStyle = node.style;
-  if (typeof value === "string") return nodeStyle.cssText = value;
-  typeof prev === "string" && (nodeStyle.cssText = prev = undefined);
-  prev || (prev = {});
-  value || (value = {});
-  let v, s;
-  for (s in prev) {
-    value[s] == null && nodeStyle.removeProperty(s);
-    delete prev[s];
-  }
-  for (s in value) {
-    v = value[s];
-    if (v !== prev[s]) {
-      nodeStyle.setProperty(s, v);
-      prev[s] = v;
-    }
-  }
-  return prev;
-}
-function spread(node, props = {}, isSVG, skipChildren) {
-  const prevProps = {};
-  createRenderEffect(() => typeof props.ref === "function" && use(props.ref, node));
-  createRenderEffect(() => assign(node, props, isSVG, true, prevProps, true));
-  return prevProps;
-}
-function use(fn, element, arg) {
-  return untrack(() => fn(element, arg));
+function setStyleProperty(node, name, value) {
+  value != null ? node.style.setProperty(name, value) : node.style.removeProperty(name);
 }
 function insert(parent, accessor, marker, initial) {
   if (marker !== undefined && !initial) initial = [];
   if (typeof accessor !== "function") return insertExpression(parent, accessor, initial, marker);
   createRenderEffect(current => insertExpression(parent, accessor(), current, marker), initial);
-}
-function assign(node, props, isSVG, skipChildren, prevProps = {}, skipRef = false) {
-  props || (props = {});
-  for (const prop in prevProps) {
-    if (!(prop in props)) {
-      if (prop === "children") continue;
-      prevProps[prop] = assignProp(node, prop, null, prevProps[prop], isSVG, skipRef, props);
-    }
-  }
-  for (const prop in props) {
-    if (prop === "children") {
-      continue;
-    }
-    const value = props[prop];
-    prevProps[prop] = assignProp(node, prop, value, prevProps[prop], isSVG, skipRef, props);
-  }
-}
-function toPropertyName(name) {
-  return name.toLowerCase().replace(/-([a-z])/g, (_, w) => w.toUpperCase());
-}
-function toggleClassKey(node, key, value) {
-  const classNames = key.trim().split(/\s+/);
-  for (let i = 0, nameLen = classNames.length; i < nameLen; i++) node.classList.toggle(classNames[i], value);
-}
-function assignProp(node, prop, value, prev, isSVG, skipRef, props) {
-  let isCE, isProp, isChildProp, propAlias, forceProp;
-  if (prop === "style") return style(node, value, prev);
-  if (prop === "classList") return classList(node, value, prev);
-  if (value === prev) return prev;
-  if (prop === "ref") {
-    if (!skipRef) value(node);
-  } else if (prop.slice(0, 3) === "on:") {
-    const e = prop.slice(3);
-    prev && node.removeEventListener(e, prev, typeof prev !== "function" && prev);
-    value && node.addEventListener(e, value, typeof value !== "function" && value);
-  } else if (prop.slice(0, 10) === "oncapture:") {
-    const e = prop.slice(10);
-    prev && node.removeEventListener(e, prev, true);
-    value && node.addEventListener(e, value, true);
-  } else if (prop.slice(0, 2) === "on") {
-    const name = prop.slice(2).toLowerCase();
-    const delegate = DelegatedEvents.has(name);
-    if (!delegate && prev) {
-      const h = Array.isArray(prev) ? prev[0] : prev;
-      node.removeEventListener(name, h);
-    }
-    if (delegate || value) {
-      addEventListener(node, name, value, delegate);
-      delegate && delegateEvents([name]);
-    }
-  } else if (prop.slice(0, 5) === "attr:") {
-    setAttribute(node, prop.slice(5), value);
-  } else if (prop.slice(0, 5) === "bool:") {
-    setBoolAttribute(node, prop.slice(5), value);
-  } else if ((forceProp = prop.slice(0, 5) === "prop:") || (isChildProp = ChildProperties.has(prop)) || ((propAlias = getPropAlias(prop, node.tagName)) || (isProp = Properties.has(prop))) || (isCE = node.nodeName.includes("-") || "is" in props)) {
-    if (forceProp) {
-      prop = prop.slice(5);
-      isProp = true;
-    }
-    if (prop === "class" || prop === "className") className(node, value);else if (isCE && !isProp && !isChildProp) node[toPropertyName(prop)] = value;else if ((prop === "value" || prop === "defaultValue") && (node.nodeName === "INPUT" || node.nodeName === "TEXTAREA"))
-      node[propAlias || prop] = value ?? "";else node[propAlias || prop] = value;
-  } else {
-    setAttribute(node, Aliases[prop] || prop, value);
-  }
-  return value;
 }
 function eventHandler(e) {
   let node = e.target;
@@ -1405,7 +1174,7 @@ const save = async (param, value) => {
   if (rss2json) return localStorage.setItem('rss2json.' + param, JSON.stringify(value));
   return query(`api/${param}/`, value);
 };
-const articles$2 = async url => {
+const articles$1 = async url => {
   const endpoint = rss2json ? 'https://api.rss2json.com/v1/api.json?rss_url=' : 'feed/';
   const response = await fetch(endpoint + encodeURIComponent(url));
   if (!response.ok) throw new Error(`Connection failed: Could not load articles from ${url}`);
@@ -1445,7 +1214,7 @@ var api = {
   login,
   load,
   save,
-  articles: articles$2,
+  articles: articles$1,
   notify,
   init
 };
@@ -1490,21 +1259,16 @@ var _tmpl$$8 = /*#__PURE__*/template(`<p><b>Articles per feed</b><input type=num
   _tmpl$2$5 = /*#__PURE__*/template(`<small>`),
   _tmpl$3$3 = /*#__PURE__*/template(`<p><b>Notifications</b><input type=checkbox switch>`),
   _tmpl$4 = /*#__PURE__*/template(`<p><b>Dark sidebar</b><input type=checkbox switch>`),
-  _tmpl$5 = /*#__PURE__*/template(`<span><a style=display:none>`),
-  _tmpl$6 = /*#__PURE__*/template(`<div><input type=file style=display:none>`),
-  _tmpl$7 = /*#__PURE__*/template(`<div>`),
-  _tmpl$8 = /*#__PURE__*/template(`<p>`),
-  _tmpl$9 = /*#__PURE__*/template(`<h3>Login`),
-  _tmpl$0 = /*#__PURE__*/template(`<form style="margin:2em 0"><input name=username autocomplete=username placeholder=username autofocus required><input name=password type=password placeholder=password autocomplete=current-password><button type=submit style=line-height:2em>Sign in`),
-  _tmpl$1 = /*#__PURE__*/template(`<span class="fa fa-download"style=cursor:pointer>`),
-  _tmpl$10 = /*#__PURE__*/template(`<p><b>Export OPML`),
-  _tmpl$11 = /*#__PURE__*/template(`<main style="width:min(40em, 100% - 1.5rem)"><section class=spread><h2 style=justify-content:center>Settings`);
+  _tmpl$5 = /*#__PURE__*/template(`<label class=import><input type=file multiple aria-label="Import OPML"><span role=status>`),
+  _tmpl$6 = /*#__PURE__*/template(`<p>`),
+  _tmpl$7 = /*#__PURE__*/template(`<h3>Login`),
+  _tmpl$8 = /*#__PURE__*/template(`<form style="margin:2em 0"><input name=username autocomplete=username placeholder=username autofocus required><input name=password type=password placeholder=password autocomplete=current-password><button type=submit style=line-height:2em>Sign in`),
+  _tmpl$9 = /*#__PURE__*/template(`<p><b>Export OPML</b><a download="exported feeds.opml"class="fa fa-download"aria-label="Export OPML">`),
+  _tmpl$0 = /*#__PURE__*/template(`<main style="width:min(40em, 100% - 1.5rem)"><section class=spread><h2 style=justify-content:center>Settings`);
 const General = props => {
-  const [invalid, setInvalid] = createSignal(false);
   const articles = ({
     currentTarget: input
   }) => {
-    setInvalid(!input.validity.valid);
     if (input.validity.valid) props.set({
       load: input.valueAsNumber
     });
@@ -1572,53 +1336,14 @@ const General = props => {
     return _el$8;
   })()];
 };
-const objectUrl = (content, type = 'text/plain') => URL.createObjectURL(new Blob([content], {
-  type
-}));
-const readText = file => new Promise((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onload = () => resolve(reader.result);
-  reader.onerror = () => reject(reader.error);
-  reader.readAsText(file);
-});
-const Output = props => (() => {
-  var _el$1 = _tmpl$5(),
-    _el$10 = _el$1.firstChild;
-  _el$1.$$click = event => event.currentTarget.firstChild.click();
-  insert(_el$1, () => props.children, null);
-  createRenderEffect(_p$ => {
-    var _v$ = props.name,
-      _v$2 = objectUrl(props.getContent(), props.type);
-    _v$ !== _p$.e && setAttribute(_el$10, "download", _p$.e = _v$);
-    _v$2 !== _p$.t && setAttribute(_el$10, "href", _p$.t = _v$2);
-    return _p$;
-  }, {
-    e: undefined,
-    t: undefined
+const download = feeds => {
+  const blob = new Blob([stringify('Zen Reader export', feeds)], {
+    type: 'application/xml'
   });
-  return _el$1;
-})();
-const Input = props => (() => {
-  var _el$11 = _tmpl$6(),
-    _el$12 = _el$11.firstChild;
-  spread(_el$11, mergeProps(props, {
-    "style": "cursor: pointer; margin-bottom: 1em",
-    "onClick": event => event.currentTarget.firstChild.click()
-  }), false);
-  _el$12.addEventListener("change", event => props.onFiles(event.currentTarget.files));
-  insert(_el$11, () => props.children, null);
-  createRenderEffect(_p$ => {
-    var _v$3 = props.multiple,
-      _v$4 = props.accept;
-    _v$3 !== _p$.e && (_el$12.multiple = _p$.e = _v$3);
-    _v$4 !== _p$.t && setAttribute(_el$12, "accept", _p$.t = _v$4);
-    return _p$;
-  }, {
-    e: undefined,
-    t: undefined
-  });
-  return _el$11;
-})();
+  const url = URL.createObjectURL(blob);
+  onCleanup(() => URL.revokeObjectURL(url));
+  return url;
+};
 const Feeds = props => {
   const [state, setState] = createStore({
     drag: false,
@@ -1633,11 +1358,12 @@ const Feeds = props => {
     });
     if (!files.length) return;
     try {
-      await Promise.all(Array.from(files, async file => {
-        const feeds = parse(await readText(file));
+      const lists = await Promise.all(Array.from(files, async file => {
+        const feeds = parse(await file.text());
         if (!feeds.length) throw new Error('Could not parse file');
-        props.add(feeds);
+        return feeds;
       }));
+      props.add(lists.flat());
       setState({
         success: true
       });
@@ -1647,28 +1373,33 @@ const Feeds = props => {
       });
     }
   };
-  return createComponent(Input, {
-    onFiles: importFiles,
-    onDrop: event => {
-      event.preventDefault();
-      importFiles(event.dataTransfer.files);
-    },
-    onDragOver: event => {
+  return (() => {
+    var _el$1 = _tmpl$5(),
+      _el$10 = _el$1.firstChild,
+      _el$11 = _el$10.nextSibling;
+    _el$1.addEventListener("dragleave", () => setState({
+      drag: false
+    }));
+    _el$1.addEventListener("dragover", event => {
       event.preventDefault();
       setState({
         drag: true
       });
-    },
-    onDragLeave: () => setState({
-      drag: false
-    }),
-    get children() {
-      var _el$13 = _tmpl$7();
-      insert(_el$13, () => state.error || (state.success ? 'Successfully imported OPML' : 'Drop OPML here to import'));
-      createRenderEffect(_$p => style(_el$13, `color: ${state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'}; border: 2px dashed; margin: 1em 0; padding: 1.5em; text-align: center; border-radius: 5px; width: 100%; background: #57f1`, _$p));
-      return _el$13;
-    }
-  });
+    });
+    _el$1.addEventListener("drop", event => {
+      event.preventDefault();
+      importFiles(event.dataTransfer.files);
+    });
+    _el$10.addEventListener("change", ({
+      currentTarget: input
+    }) => {
+      importFiles(input.files);
+      input.value = '';
+    });
+    insert(_el$11, () => state.error || (state.success ? 'Successfully imported OPML' : 'Drop OPML here to import'));
+    createRenderEffect(_$p => setStyleProperty(_el$1, "color", state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'));
+    return _el$1;
+  })();
 };
 const Login = props => createComponent(Show, {
   get when() {
@@ -1676,35 +1407,32 @@ const Login = props => createComponent(Show, {
   },
   get children() {
     return [(() => {
-      var _el$14 = _tmpl$8();
-      insert(_el$14, (() => {
+      var _el$12 = _tmpl$6();
+      insert(_el$12, (() => {
         var _c$ = memo(() => props.error.status === 401);
         return () => _c$() ? api.user.credentials ? 'Check your username and password.' : '' : props.error.message || String(props.error);
       })());
-      return _el$14;
-    })(), _tmpl$9(), (() => {
-      var _el$16 = _tmpl$0(),
-        _el$17 = _el$16.firstChild;
-      _el$16.addEventListener("submit", event => {
+      return _el$12;
+    })(), _tmpl$7(), (() => {
+      var _el$14 = _tmpl$8(),
+        _el$15 = _el$14.firstChild;
+      _el$14.addEventListener("submit", event => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
         api.login(data.get('username'), data.get('password'));
       });
-      createRenderEffect(() => _el$17.value = api.user.name || '');
-      return _el$16;
+      createRenderEffect(() => _el$15.value = api.user.name || '');
+      return _el$14;
     })()];
   }
 });
 const Settings = props => createComponent(Dialog, {
   dismiss: () => props.configure(false),
-  get focusHeading() {
-    return memo(() => !!!props.error)() && props.configuring !== 'import';
-  },
   get children() {
-    var _el$18 = _tmpl$11(),
-      _el$19 = _el$18.firstChild;
-      _el$19.firstChild;
-    insert(_el$19, createComponent(Login, {
+    var _el$16 = _tmpl$0(),
+      _el$17 = _el$16.firstChild;
+      _el$17.firstChild;
+    insert(_el$17, createComponent(Login, {
       get error() {
         return props.error;
       },
@@ -1712,7 +1440,7 @@ const Settings = props => createComponent(Dialog, {
         return props.loading;
       }
     }), null);
-    insert(_el$19, createComponent(Show, {
+    insert(_el$17, createComponent(Show, {
       get when() {
         return !props.error || props.loading;
       },
@@ -1725,31 +1453,22 @@ const Settings = props => createComponent(Dialog, {
             return props.settings;
           }
         }), (() => {
-          var _el$21 = _tmpl$10();
-            _el$21.firstChild;
-          insert(_el$21, createComponent(Output, {
-            getContent: () => stringify('Zen Reader export', props.feeds),
-            name: "exported feeds.opml",
-            type: "application/xml",
-            get children() {
-              return _tmpl$1();
-            }
-          }), null);
-          return _el$21;
+          var _el$19 = _tmpl$9(),
+            _el$20 = _el$19.firstChild,
+            _el$21 = _el$20.nextSibling;
+          createRenderEffect(() => setAttribute(_el$21, "href", download(props.feeds)));
+          return _el$19;
         })(), createComponent(Feeds, {
-          get feeds() {
-            return props.feeds;
-          },
           get add() {
             return props.replace;
           }
         })];
       }
     }), null);
-    return _el$18;
+    return _el$16;
   }
 });
-delegateEvents(["keydown", "click"]);
+delegateEvents(["keydown"]);
 
 var _tmpl$$7 = /*#__PURE__*/template(`<span class="icon fa fa-globe">`),
   _tmpl$2$4 = /*#__PURE__*/template(`<img class=icon>`);
@@ -1961,43 +1680,38 @@ const Edit = props => createComponent(Dialog, {
 delegateEvents(["click"]);
 
 var _tmpl$$3 = /*#__PURE__*/template(`<time>`);
-const units = [{
-  count: 31104000000,
-  name: 'year'
-}, {
-  count: 2592000000,
-  name: 'month'
-}, {
-  count: 604800000,
-  name: 'week'
-}, {
-  count: 86400000,
-  name: 'day'
-}, {
-  count: 3600000,
-  name: 'hour'
-}, {
-  count: 60000,
-  name: 'minute'
-}];
-const toRelative = time => {
-  const delta = Date.now() - time;
-  const diff = Math.abs(delta);
-  const unit = units.find(unit => diff > unit.count) ?? units.at(-1);
-  const value = Math.round(diff / unit.count) || 'less than a';
-  const str = value + '\u00A0' + unit.name + (value > 1 ? 's' : '');
-  return delta > 0 ? str + '\u00A0ago' : 'in\u00A0' + str;
+const [now, setNow] = createSignal(Date.now());
+setInterval(() => setNow(Date.now()), 30_000);
+const format = new Intl.RelativeTimeFormat('en');
+const seconds = {
+  year: 31536000,
+  month: 2592000,
+  week: 604800,
+  day: 86400,
+  hour: 3600,
+  minute: 60
 };
-setInterval(() => document.querySelectorAll('time').forEach(time => time.innerHTML = toRelative(Date.parse(time.dateTime))), 30000);
-const Time = ({
-  time,
-  className
-}) => (() => {
+function relative(delta) {
+  const unit = Object.keys(seconds).find(key => Math.abs(delta) >= seconds[key]);
+  if (!unit) return 'just now';
+  return format.format(Math.sign(delta) * Math.round(Math.abs(delta) / seconds[unit]), unit);
+}
+var Time = props => (() => {
   var _el$ = _tmpl$$3();
-  _el$.className = className;
-  setAttribute(_el$, "datetime", time);
-  insert(_el$, () => toRelative(time));
-  createRenderEffect(() => setAttribute(_el$, "title", time.toLocaleString()));
+  insert(_el$, () => relative((props.time - now()) / 1000));
+  createRenderEffect(_p$ => {
+    var _v$ = props.className,
+      _v$2 = props.time.toISOString(),
+      _v$3 = props.time.toLocaleString();
+    _v$ !== _p$.e && className(_el$, _p$.e = _v$);
+    _v$2 !== _p$.t && setAttribute(_el$, "datetime", _p$.t = _v$2);
+    _v$3 !== _p$.a && setAttribute(_el$, "title", _p$.a = _v$3);
+    return _p$;
+  }, {
+    e: undefined,
+    t: undefined,
+    a: undefined
+  });
   return _el$;
 })();
 
@@ -2076,7 +1790,7 @@ const background = props => {
   if (props.searching) return 'Nothing found ...';
   return 'No new articles available';
 };
-const articles$1 = props => props.selected.flatMap(feed => props.articles[feed] || []).filter(article => {
+const articles = props => props.selected.flatMap(feed => props.articles[feed] || []).filter(article => {
   if (props.searching) return ['title', 'author', 'content'].some(key => article[key]?.toLowerCase().includes(props.searching));
   return props.settings.showread || !props.read[article.id];
 }).sort((a, b) => b.date - a.date);
@@ -2084,7 +1798,7 @@ const Articles = props => (() => {
   var _el$2 = _tmpl$2();
   insert(_el$2, createComponent(For, {
     get each() {
-      return articles$1(props);
+      return articles(props);
     },
     get fallback() {
       return (() => {

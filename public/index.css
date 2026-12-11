@@ -200,6 +200,25 @@ dialog footer {
 dialog header button, dialog footer button {
   margin: 0.5em 0;
 }
+dialog label.import {
+  justify-content: center;
+  cursor: pointer;
+  background: rgba(85, 119, 255, 0.0666666667);
+  border: 2px dashed;
+  border-radius: 5px;
+  margin: 1em 0 2em;
+  padding: 1.5em;
+}
+dialog label.import:focus-within {
+  outline: 2px solid;
+}
+dialog label.import input {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+}
 
 dialog main p:not(:has(input[type=text]), :first-of-type) {
   margin: 0;

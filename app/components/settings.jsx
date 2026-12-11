@@ -1,13 +1,11 @@
 import Dialog from './dialog.jsx';
-import {createSignal} from 'solid-js';
+import {createSignal, onCleanup} from 'solid-js';
 import api from '../api.jsx';
 import { createStore } from 'solid-js/store';
 import {parse, stringify} from '../opml.jsx';
 
 const General = props => {
-  const [invalid, setInvalid] = createSignal(false);
   const articles = ({currentTarget: input}) => {
-    setInvalid(!input.validity.valid);
     if (input.validity.valid) props.set({load: input.valueAsNumber});
   };
 
@@ -40,24 +38,12 @@ const General = props => {
   </>;
 };
 
-const objectUrl = (content, type = 'text/plain') => URL.createObjectURL(new Blob([content], {type}));
-
-const readText = file => new Promise((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onload = () => resolve(reader.result);
-  reader.onerror = () => reject(reader.error);
-  reader.readAsText(file);
-});
-
-const Output = props => <span onClick={event => event.currentTarget.firstChild.click()}>
-    <a download={props.name} href={objectUrl(props.getContent(), props.type)} style="display: none" />
-    {props.children}
-  </span>;
-
-const Input = props => <div {...props} style="cursor: pointer; margin-bottom: 1em" onClick={event => event.currentTarget.firstChild.click()}>
-    <input type="file" multiple={props.multiple} accept={props.accept} style="display: none" onChange={event => props.onFiles(event.currentTarget.files)} />
-    {props.children}
-  </div>;
+const download = feeds => {
+  const blob = new Blob([stringify('Zen Reader export', feeds)], {type: 'application/xml'});
+  const url = URL.createObjectURL(blob);
+  onCleanup(() => URL.revokeObjectURL(url));
+  return url;
+};
 
 const Feeds = props => {
   const [state, setState] = createStore({drag: false, success: false, error: ''});
@@ -66,24 +52,28 @@ const Feeds = props => {
     setState({drag: false, success: false, error: ''});
     if (!files.length) return;
     try {
-      await Promise.all(Array.from(files, async file => {
-        const feeds = parse(await readText(file));
+      const lists = await Promise.all(Array.from(files, async file => {
+        const feeds = parse(await file.text());
         if (!feeds.length) throw new Error('Could not parse file');
-        props.add(feeds);
+        return feeds;
       }));
+      props.add(lists.flat());
       setState({success: true});
     } catch (error) {
       setState({error: error.message});
     }
   };
 
-  return <Input onFiles={importFiles} onDrop={event => {event.preventDefault(); importFiles(event.dataTransfer.files)}}
-      onDragOver={event => {event.preventDefault(); setState({drag: true})}}
-      onDragLeave={() => setState({drag: false})}>
-      <div style={`color: ${state.error ? '#f24' : (state.drag || state.success) ? '#0c0' : '#46f'}; border: 2px dashed; margin: 1em 0; padding: 1.5em; text-align: center; border-radius: 5px; width: 100%; background: #57f1`}>
-        {state.error || (state.success ? 'Successfully imported OPML' : 'Drop OPML here to import')}
-      </div>
-  </Input>;
+  return <label class="import" style={{color: state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'}}
+    onDrop={event => {event.preventDefault(); importFiles(event.dataTransfer.files)}}
+    onDragOver={event => {event.preventDefault(); setState({drag: true})}}
+    onDragLeave={() => setState({drag: false})}>
+    <input type="file" multiple aria-label="Import OPML" onChange={({currentTarget: input}) => {
+      importFiles(input.files);
+      input.value = '';
+    }} />
+    <span role="status">{state.error || (state.success ? 'Successfully imported OPML' : 'Drop OPML here to import')}</span>
+  </label>;
 };
 
 const Login = props => <Show when={props.error && !props.loading}>
@@ -100,18 +90,19 @@ const Login = props => <Show when={props.error && !props.loading}>
   </form>
 </Show>;
 
-
 const Settings = props =>
-  <Dialog dismiss={() => props.configure(false)}
-    focusHeading={!props.error && props.configuring !== 'import'}>
+  <Dialog dismiss={() => props.configure(false)}>
     <main style="width: min(40em, 100% - 1.5rem)">
       <section class="spread">
         <h2 style="justify-content: center">Settings</h2>
         <Login error={props.error} loading={props.loading} />
         <Show when={!props.error || props.loading}>
           <General set={props.set} settings={props.settings} />
-          <p><b>Export OPML</b><Output getContent={() => stringify('Zen Reader export', props.feeds)} name="exported feeds.opml" type="application/xml"><span style="cursor: pointer" class="fa fa-download"></span></Output></p>
-          <Feeds feeds={props.feeds} add={props.replace} />
+          <p>
+            <b>Export OPML</b>
+            <a download="exported feeds.opml" href={download(props.feeds)} class="fa fa-download" aria-label="Export OPML" />
+          </p>
+          <Feeds add={props.replace} />
         </Show>
       </section>
     </main>

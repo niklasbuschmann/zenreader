@@ -2,7 +2,7 @@
 
 ### Installation
 
-Make sure to have [git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git) and [node.js](https://nodejs.org/en/download/package-manager/) installed, and then type:
+Install [Git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git) and [Node.js](https://nodejs.org/en/download/package-manager/) 20.19 or later, then run
 
 ```
 git clone https://github.com/niklasbuschmann/zenreader.git
@@ -10,6 +10,10 @@ cd zenreader
 npm install
 node server.js 8080
 ```
+
+The built frontend is included in `public/`. After editing `app/`, use `npm run build` to rebuild once or `npm run watch` to rebuild on changes.
+
+The server reads up to 16 MiB of decompressed XML per feed and allows 30 seconds for the download.
 
 ### Using rss2json
 

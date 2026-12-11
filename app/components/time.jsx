@@ -1,23 +1,18 @@
-const units = [
-  {count: 31104000000, name: 'year'},
-  {count: 2592000000, name: 'month'},
-  {count: 604800000, name: 'week'},
-  {count: 86400000, name: 'day'},
-  {count: 3600000, name: 'hour'},
-  {count: 60000, name: 'minute'}
-];
+import {createSignal} from 'solid-js';
 
-const toRelative = time => {
-  const delta = Date.now() - time;
-  const diff = Math.abs(delta);
-  const unit = units.find(unit => diff > unit.count) ?? units.at(-1);
-  const value = Math.round(diff / unit.count) || 'less than a';
-  const str = value + '\u00A0' + unit.name + (value > 1 ? 's' : '');
-  return (delta > 0 ? str + '\u00A0ago' : 'in\u00A0' + str);
-};
+const [now, setNow] = createSignal(Date.now());
+setInterval(() => setNow(Date.now()), 30_000);
 
-setInterval(() => document.querySelectorAll('time').forEach(time => time.innerHTML = toRelative(Date.parse(time.dateTime))), 30000);
+const format = new Intl.RelativeTimeFormat('en');
+const seconds = {year: 31536000, month: 2592000, week: 604800, day: 86400, hour: 3600, minute: 60};
 
-const Time = ({time, className}) => <time className={className} dateTime={time} title={time.toLocaleString()}>{toRelative(time)}</time>;
+function relative(delta) {
+  const unit = Object.keys(seconds).find(key => Math.abs(delta) >= seconds[key]);
+  if (!unit) return 'just now';
+  return format.format(Math.sign(delta) * Math.round(Math.abs(delta) / seconds[unit]), unit);
+}
 
-export default Time;
+export default props =>
+  <time class={props.className} dateTime={props.time.toISOString()} title={props.time.toLocaleString()}>
+    {relative((props.time - now()) / 1000)}
+  </time>;
