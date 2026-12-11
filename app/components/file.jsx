@@ -13,9 +13,9 @@ const Output = props => <span onClick={event => event.currentTarget.firstChild.c
     {props.children}
   </span>
 
-const Input = props => <span onClick={event => event.currentTarget.firstChild.click()}>
+const Input = props => <div {...props} style="cursor: pointer" onClick={event => event.currentTarget.firstChild.click()}>
     <input type="file" multiple={props.multiple} accept={props.accept} style="display: none" onChange={event => props.onFiles(event.currentTarget.files)} />
     {props.children}
-  </span>
+  </div>
 
 export {Output, Input, readText};

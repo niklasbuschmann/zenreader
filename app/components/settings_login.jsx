@@ -2,7 +2,7 @@ import api from '../api.jsx';
 
 const message = error => {
   if (!error)
-    return api.rss2json ? 'Subscriptions and read marks are saved in this browser.' : `Logged in as: ${api.user.name}`;
+    return api.rss2json ? 'Settings saved in the browser storage.' : `Logged in as: ${api.user.name}`;
   if (error.status !== 401)
     return error.message || error;
   if (api.user.credentials)

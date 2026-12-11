@@ -65,10 +65,6 @@ async function start() {
 }
 
 start().catch(error => setState({error, configuring: 'Login'}));
-window.onpagehide = () => {
-  if (api.rss2json) api.save('articles', state.settings.cache ? state.articles : {}).catch(actions.throwerror);
-  else localStorage.setItem('state', state.settings.cache ? JSON.stringify(state) : '');
-};
 
 createEffect(() => document.body.style.colorScheme = state.settings.dark ? 'dark' : 'light');
 

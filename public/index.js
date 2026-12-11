@@ -583,6 +583,123 @@ function Show(props) {
   }, undefined, undefined);
 }
 
+const booleans = ["allowfullscreen", "async", "alpha",
+"autofocus",
+"autoplay", "checked", "controls", "default", "disabled", "formnovalidate", "hidden",
+"indeterminate", "inert",
+"ismap", "loop", "multiple", "muted", "nomodule", "novalidate", "open", "playsinline", "readonly", "required", "reversed", "seamless",
+"selected", "adauctionheaders",
+"browsingtopics",
+"credentialless",
+"defaultchecked", "defaultmuted", "defaultselected", "defer", "disablepictureinpicture", "disableremoteplayback", "preservespitch",
+"shadowrootclonable", "shadowrootcustomelementregistry",
+"shadowrootdelegatesfocus", "shadowrootserializable",
+"sharedstoragewritable"
+];
+const Properties = /*#__PURE__*/new Set([
+"className", "value",
+"readOnly", "noValidate", "formNoValidate", "isMap", "noModule", "playsInline", "adAuctionHeaders",
+"allowFullscreen", "browsingTopics",
+"defaultChecked", "defaultMuted", "defaultSelected", "disablePictureInPicture", "disableRemotePlayback", "preservesPitch", "shadowRootClonable", "shadowRootCustomElementRegistry",
+"shadowRootDelegatesFocus", "shadowRootSerializable",
+"sharedStorageWritable",
+...booleans]);
+const ChildProperties = /*#__PURE__*/new Set(["innerHTML", "textContent", "innerText", "children"]);
+const Aliases = /*#__PURE__*/Object.assign(Object.create(null), {
+  className: "class",
+  htmlFor: "for"
+});
+const PropAliases = /*#__PURE__*/Object.assign(Object.create(null), {
+  class: "className",
+  novalidate: {
+    $: "noValidate",
+    FORM: 1
+  },
+  formnovalidate: {
+    $: "formNoValidate",
+    BUTTON: 1,
+    INPUT: 1
+  },
+  ismap: {
+    $: "isMap",
+    IMG: 1
+  },
+  nomodule: {
+    $: "noModule",
+    SCRIPT: 1
+  },
+  playsinline: {
+    $: "playsInline",
+    VIDEO: 1
+  },
+  readonly: {
+    $: "readOnly",
+    INPUT: 1,
+    TEXTAREA: 1
+  },
+  adauctionheaders: {
+    $: "adAuctionHeaders",
+    IFRAME: 1
+  },
+  allowfullscreen: {
+    $: "allowFullscreen",
+    IFRAME: 1
+  },
+  browsingtopics: {
+    $: "browsingTopics",
+    IMG: 1
+  },
+  defaultchecked: {
+    $: "defaultChecked",
+    INPUT: 1
+  },
+  defaultmuted: {
+    $: "defaultMuted",
+    AUDIO: 1,
+    VIDEO: 1
+  },
+  defaultselected: {
+    $: "defaultSelected",
+    OPTION: 1
+  },
+  disablepictureinpicture: {
+    $: "disablePictureInPicture",
+    VIDEO: 1
+  },
+  disableremoteplayback: {
+    $: "disableRemotePlayback",
+    AUDIO: 1,
+    VIDEO: 1
+  },
+  preservespitch: {
+    $: "preservesPitch",
+    AUDIO: 1,
+    VIDEO: 1
+  },
+  shadowrootclonable: {
+    $: "shadowRootClonable",
+    TEMPLATE: 1
+  },
+  shadowrootdelegatesfocus: {
+    $: "shadowRootDelegatesFocus",
+    TEMPLATE: 1
+  },
+  shadowrootserializable: {
+    $: "shadowRootSerializable",
+    TEMPLATE: 1
+  },
+  sharedstoragewritable: {
+    $: "sharedStorageWritable",
+    IFRAME: 1,
+    IMG: 1
+  }
+});
+function getPropAlias(prop, tagName) {
+  const a = PropAliases[prop];
+  return typeof a === "object" ? a[tagName] ? a["$"] : undefined : a;
+}
+const DelegatedEvents = /*#__PURE__*/new Set(["beforeinput", "click", "dblclick", "contextmenu", "focusin", "focusout", "input", "keydown", "keyup", "mousedown", "mousemove", "mouseout", "mouseover", "mouseup", "pointerdown", "pointermove", "pointerout", "pointerover", "pointerup", "touchend", "touchmove", "touchstart"]);
+
 const memo = fn => createMemo(() => fn());
 
 function reconcileArrays(parentNode, a, b) {
@@ -678,13 +795,22 @@ function delegateEvents(eventNames, document = window.document) {
 function setAttribute(node, name, value) {
   if (value == null) node.removeAttribute(name);else node.setAttribute(name, value);
 }
+function setBoolAttribute(node, name, value) {
+  value ? node.setAttribute(name, "") : node.removeAttribute(name);
+}
+function className(node, value) {
+  if (value == null) node.removeAttribute("class");else node.className = value;
+}
 function addEventListener(node, name, handler, delegate) {
-  {
+  if (delegate) {
     if (Array.isArray(handler)) {
       node[`$$${name}`] = handler[0];
       node[`$$${name}Data`] = handler[1];
     } else node[`$$${name}`] = handler;
-  }
+  } else if (Array.isArray(handler)) {
+    const handlerFn = handler[0];
+    node.addEventListener(name, handler[0] = e => handlerFn.call(node, handler[1], e));
+  } else node.addEventListener(name, handler, typeof handler !== "function" && handler);
 }
 function classList(node, value, prev = {}) {
   const classKeys = Object.keys(value || {}),
@@ -726,14 +852,84 @@ function style(node, value, prev) {
   }
   return prev;
 }
+function spread(node, props = {}, isSVG, skipChildren) {
+  const prevProps = {};
+  createRenderEffect(() => typeof props.ref === "function" && use(props.ref, node));
+  createRenderEffect(() => assign(node, props, isSVG, true, prevProps, true));
+  return prevProps;
+}
+function use(fn, element, arg) {
+  return untrack(() => fn(element, arg));
+}
 function insert(parent, accessor, marker, initial) {
   if (marker !== undefined && !initial) initial = [];
   if (typeof accessor !== "function") return insertExpression(parent, accessor, initial, marker);
   createRenderEffect(current => insertExpression(parent, accessor(), current, marker), initial);
 }
+function assign(node, props, isSVG, skipChildren, prevProps = {}, skipRef = false) {
+  props || (props = {});
+  for (const prop in prevProps) {
+    if (!(prop in props)) {
+      if (prop === "children") continue;
+      prevProps[prop] = assignProp(node, prop, null, prevProps[prop], isSVG, skipRef, props);
+    }
+  }
+  for (const prop in props) {
+    if (prop === "children") {
+      continue;
+    }
+    const value = props[prop];
+    prevProps[prop] = assignProp(node, prop, value, prevProps[prop], isSVG, skipRef, props);
+  }
+}
+function toPropertyName(name) {
+  return name.toLowerCase().replace(/-([a-z])/g, (_, w) => w.toUpperCase());
+}
 function toggleClassKey(node, key, value) {
   const classNames = key.trim().split(/\s+/);
   for (let i = 0, nameLen = classNames.length; i < nameLen; i++) node.classList.toggle(classNames[i], value);
+}
+function assignProp(node, prop, value, prev, isSVG, skipRef, props) {
+  let isCE, isProp, isChildProp, propAlias, forceProp;
+  if (prop === "style") return style(node, value, prev);
+  if (prop === "classList") return classList(node, value, prev);
+  if (value === prev) return prev;
+  if (prop === "ref") {
+    if (!skipRef) value(node);
+  } else if (prop.slice(0, 3) === "on:") {
+    const e = prop.slice(3);
+    prev && node.removeEventListener(e, prev, typeof prev !== "function" && prev);
+    value && node.addEventListener(e, value, typeof value !== "function" && value);
+  } else if (prop.slice(0, 10) === "oncapture:") {
+    const e = prop.slice(10);
+    prev && node.removeEventListener(e, prev, true);
+    value && node.addEventListener(e, value, true);
+  } else if (prop.slice(0, 2) === "on") {
+    const name = prop.slice(2).toLowerCase();
+    const delegate = DelegatedEvents.has(name);
+    if (!delegate && prev) {
+      const h = Array.isArray(prev) ? prev[0] : prev;
+      node.removeEventListener(name, h);
+    }
+    if (delegate || value) {
+      addEventListener(node, name, value, delegate);
+      delegate && delegateEvents([name]);
+    }
+  } else if (prop.slice(0, 5) === "attr:") {
+    setAttribute(node, prop.slice(5), value);
+  } else if (prop.slice(0, 5) === "bool:") {
+    setBoolAttribute(node, prop.slice(5), value);
+  } else if ((forceProp = prop.slice(0, 5) === "prop:") || (isChildProp = ChildProperties.has(prop)) || ((propAlias = getPropAlias(prop, node.tagName)) || (isProp = Properties.has(prop))) || (isCE = node.nodeName.includes("-") || "is" in props)) {
+    if (forceProp) {
+      prop = prop.slice(5);
+      isProp = true;
+    }
+    if (prop === "class" || prop === "className") className(node, value);else if (isCE && !isProp && !isChildProp) node[toPropertyName(prop)] = value;else if ((prop === "value" || prop === "defaultValue") && (node.nodeName === "INPUT" || node.nodeName === "TEXTAREA"))
+      node[propAlias || prop] = value ?? "";else node[propAlias || prop] = value;
+  } else {
+    setAttribute(node, Aliases[prop] || prop, value);
+  }
+  return value;
 }
 function eventHandler(e) {
   let node = e.target;
@@ -1253,24 +1449,24 @@ var api = {
   init
 };
 
-var _tmpl$$e = /*#__PURE__*/template(`<h2>Login`),
-  _tmpl$2$a = /*#__PURE__*/template(`<div>Use rss2json<button aria-label="Use rss2json"><span>`),
-  _tmpl$3$5 = /*#__PURE__*/template(`<div>`),
-  _tmpl$4$2 = /*#__PURE__*/template(`<div><input id=email type=text placeholder=Username style=width:inherit;text-align:inherit>`),
-  _tmpl$5$2 = /*#__PURE__*/template(`<div><input id=password type=password placeholder=Password style=width:inherit;text-align:inherit>`),
-  _tmpl$6$2 = /*#__PURE__*/template(`<div><button title=Login style=width:inherit><span class="icon fa fa-sign-in"></span><span>Login`);
+var _tmpl$$9 = /*#__PURE__*/template(`<h2>Login`),
+  _tmpl$2$6 = /*#__PURE__*/template(`<div>Use rss2json<button aria-label="Use rss2json"><span>`),
+  _tmpl$3$4 = /*#__PURE__*/template(`<div>`),
+  _tmpl$4$1 = /*#__PURE__*/template(`<div><input id=email type=text placeholder=Username style=width:inherit;text-align:inherit>`),
+  _tmpl$5$1 = /*#__PURE__*/template(`<div><input id=password type=password placeholder=Password style=width:inherit;text-align:inherit>`),
+  _tmpl$6$1 = /*#__PURE__*/template(`<div><button title=Login style=width:inherit><span class="icon fa fa-sign-in"></span><span>Login`);
 const message = error => {
-  if (!error) return api.rss2json ? 'Subscriptions and read marks are saved in this browser.' : `Logged in as: ${api.user.name}`;
+  if (!error) return api.rss2json ? 'Settings saved in the browser storage.' : `Logged in as: ${api.user.name}`;
   if (error.status !== 401) return error.message || error;
   if (api.user.credentials) return 'Wrong username / password combination';
   return 'Please log in to continue';
 };
-const Login = props => [_tmpl$$e(), (() => {
-  var _el$2 = _tmpl$2$a(),
+const Login = props => [_tmpl$$9(), (() => {
+  var _el$2 = _tmpl$2$6(),
     _el$3 = _el$2.firstChild,
     _el$4 = _el$3.nextSibling,
     _el$5 = _el$4.firstChild;
-  addEventListener(_el$4, "click", api.toggleBackend);
+  addEventListener(_el$4, "click", api.toggleBackend, true);
   createRenderEffect(_p$ => {
     var _v$ = api.rss2json,
       _v$2 = api.rss2json ? 'fa fa-toggle-on' : 'fa fa-toggle-off';
@@ -1283,7 +1479,7 @@ const Login = props => [_tmpl$$e(), (() => {
   });
   return _el$2;
 })(), (() => {
-  var _el$6 = _tmpl$3$5();
+  var _el$6 = _tmpl$3$4();
   insert(_el$6, () => message(props.error));
   createRenderEffect(_$p => style(_el$6, `border-radius: 5px; padding: 1em 1.5em; background: ${!props.error || props.error.status === 401 ? '#46f' : '#f24'}`, _$p));
   return _el$6;
@@ -1293,83 +1489,23 @@ const Login = props => [_tmpl$$e(), (() => {
   },
   get children() {
     return [(() => {
-      var _el$7 = _tmpl$4$2(),
+      var _el$7 = _tmpl$4$1(),
         _el$8 = _el$7.firstChild;
       createRenderEffect(() => _el$8.value = api.user.name || 'user');
       return _el$7;
     })(), (() => {
-      var _el$9 = _tmpl$5$2(),
+      var _el$9 = _tmpl$5$1(),
         _el$0 = _el$9.firstChild;
       createRenderEffect(() => _el$0.value = api.user.password);
       return _el$9;
     })(), (() => {
-      var _el$1 = _tmpl$6$2(),
+      var _el$1 = _tmpl$6$1(),
         _el$10 = _el$1.firstChild;
       _el$10.$$click = () => api.login(document.querySelector('#email').value, document.querySelector('#password').value);
       return _el$1;
     })()];
   }
 })];
-delegateEvents(["click"]);
-
-var _tmpl$$d = /*#__PURE__*/template(`<h2>Settings`),
-  _tmpl$2$9 = /*#__PURE__*/template(`<div>Articles per feed<input type=text min=1 max=200>`),
-  _tmpl$3$4 = /*#__PURE__*/template(`<div>Update interval (minutes)<input type=text min=1 max=60>`),
-  _tmpl$4$1 = /*#__PURE__*/template(`<div><button><span>`),
-  _tmpl$5$1 = /*#__PURE__*/template(`<div>Use cache<button><span>`),
-  _tmpl$6$1 = /*#__PURE__*/template(`<div>Dark menu<button><span>`);
-const General = props => [_tmpl$$d(), (() => {
-  var _el$2 = _tmpl$2$9(),
-    _el$3 = _el$2.firstChild,
-    _el$4 = _el$3.nextSibling;
-  _el$4.addEventListener("change", event => props.set({
-    load: event.target.value
-  }));
-  createRenderEffect(() => _el$4.value = props.settings.load);
-  return _el$2;
-})(), (() => {
-  var _el$5 = _tmpl$3$4(),
-    _el$6 = _el$5.firstChild,
-    _el$7 = _el$6.nextSibling;
-  _el$7.addEventListener("change", event => props.set({
-    frequency: event.target.value
-  }));
-  createRenderEffect(() => _el$7.value = props.settings.frequency);
-  return _el$5;
-})(), (() => {
-  var _el$8 = _tmpl$4$1(),
-    _el$9 = _el$8.firstChild,
-    _el$0 = _el$9.firstChild;
-  insert(_el$8, () => props.settings.notify ? 'Disable notifications' : 'Enable notifications', _el$9);
-  _el$9.$$click = () => {
-    !props.settings.notify && Notification.requestPermission();
-    props.set({
-      notify: !props.settings.notify
-    });
-  };
-  createRenderEffect(() => _el$0.className = props.settings.notify ? 'fa fa-bell-slash' : 'fa fa-bell');
-  return _el$8;
-})(), (() => {
-  var _el$1 = _tmpl$5$1(),
-    _el$10 = _el$1.firstChild,
-    _el$11 = _el$10.nextSibling,
-    _el$12 = _el$11.firstChild;
-  _el$11.$$click = () => props.set({
-    cache: !props.settings.cache
-  });
-  createRenderEffect(() => _el$12.className = props.settings.cache ? 'fa fa-toggle-on' : 'fa fa-toggle-off');
-  return _el$1;
-})(), (() => {
-  var _el$13 = _tmpl$6$1(),
-    _el$14 = _el$13.firstChild,
-    _el$15 = _el$14.nextSibling,
-    _el$16 = _el$15.firstChild;
-  _el$15.$$click = () => props.set({
-    invert: !props.settings.invert
-  });
-  createRenderEffect(() => _el$16.className = props.settings.invert ? 'fa fa-toggle-on' : 'fa fa-toggle-off');
-  return _el$13;
-})()];
 delegateEvents(["click"]);
 
 const stringify = (title, feeds) => `<opml version="1.0">
@@ -1389,8 +1525,8 @@ const parse = xml => {
   })).filter(feed => feed.url);
 };
 
-var _tmpl$$c = /*#__PURE__*/template(`<span><a style=display:none>`),
-  _tmpl$2$8 = /*#__PURE__*/template(`<span><input type=file style=display:none>`);
+var _tmpl$$d = /*#__PURE__*/template(`<span><a style=display:none>`),
+  _tmpl$2$9 = /*#__PURE__*/template(`<div><input type=file style=display:none>`);
 const objectUrl = (content, type = 'text/plain') => URL.createObjectURL(new Blob([content], {
   type
 }));
@@ -1403,7 +1539,7 @@ const readText = file => new Promise((resolve, reject) => {
   reader.readAsText(file);
 });
 const Output = props => (() => {
-  var _el$ = _tmpl$$c(),
+  var _el$ = _tmpl$$d(),
     _el$2 = _el$.firstChild;
   _el$.$$click = event => event.currentTarget.firstChild.click();
   insert(_el$, () => props.children, null);
@@ -1420,9 +1556,12 @@ const Output = props => (() => {
   return _el$;
 })();
 const Input = props => (() => {
-  var _el$3 = _tmpl$2$8(),
+  var _el$3 = _tmpl$2$9(),
     _el$4 = _el$3.firstChild;
-  _el$3.$$click = event => event.currentTarget.firstChild.click();
+  spread(_el$3, mergeProps(props, {
+    "style": "cursor: pointer",
+    "onClick": event => event.currentTarget.firstChild.click()
+  }), false);
   _el$4.addEventListener("change", event => props.onFiles(event.currentTarget.files));
   insert(_el$3, () => props.children, null);
   createRenderEffect(_p$ => {
@@ -1439,14 +1578,14 @@ const Input = props => (() => {
 })();
 delegateEvents(["click"]);
 
-var _tmpl$$b = /*#__PURE__*/template(`<h2>Import / Export`),
-  _tmpl$2$7 = /*#__PURE__*/template(`<button class=blue title="import OPML"><span class="fa fa-upload">`),
-  _tmpl$3$3 = /*#__PURE__*/template(`<div>Import OPML`),
-  _tmpl$4 = /*#__PURE__*/template(`<button class=blue title="export OPML"><span class="fa fa-download">`),
-  _tmpl$5 = /*#__PURE__*/template(`<div>Export OPML`),
-  _tmpl$6 = /*#__PURE__*/template(`<div>Delete Feeds <button class=red title="Delete feeds"><span class="fa fa-trash">`),
-  _tmpl$7 = /*#__PURE__*/template(`<div><p>`);
-const Feeds = props => {
+var _tmpl$$c = /*#__PURE__*/template(`<h2>Settings`),
+  _tmpl$2$8 = /*#__PURE__*/template(`<div>Articles per feed<input type=text min=1 max=200>`),
+  _tmpl$3$3 = /*#__PURE__*/template(`<div><button><span>`),
+  _tmpl$4 = /*#__PURE__*/template(`<div>Dark menu<button><span>`),
+  _tmpl$5 = /*#__PURE__*/template(`<button class=blue title="export OPML"><span class="fa fa-download">`),
+  _tmpl$6 = /*#__PURE__*/template(`<div>Export OPML`),
+  _tmpl$7 = /*#__PURE__*/template(`<p>`);
+const General = props => {
   const [state, setState] = createStore({
     drag: false,
     success: false,
@@ -1474,84 +1613,77 @@ const Feeds = props => {
       });
     }
   };
-  return [_tmpl$$b(), (() => {
-    var _el$2 = _tmpl$3$3();
-      _el$2.firstChild;
-    insert(_el$2, createComponent(Input, {
-      onFiles: importFiles,
-      get children() {
-        return _tmpl$2$7();
-      }
-    }), null);
+  return [_tmpl$$c(), (() => {
+    var _el$2 = _tmpl$2$8(),
+      _el$3 = _el$2.firstChild,
+      _el$4 = _el$3.nextSibling;
+    _el$4.addEventListener("change", event => props.set({
+      load: event.target.value
+    }));
+    createRenderEffect(() => _el$4.value = props.settings.load);
     return _el$2;
   })(), (() => {
-    var _el$5 = _tmpl$5();
-      _el$5.firstChild;
-    insert(_el$5, createComponent(Output, {
+    var _el$5 = _tmpl$3$3(),
+      _el$6 = _el$5.firstChild,
+      _el$7 = _el$6.firstChild;
+    insert(_el$5, () => props.settings.notify ? 'Disable notifications' : 'Enable notifications', _el$6);
+    _el$6.$$click = () => {
+      !props.settings.notify && Notification.requestPermission();
+      props.set({
+        notify: !props.settings.notify
+      });
+    };
+    createRenderEffect(() => _el$7.className = props.settings.notify ? 'fa fa-bell-slash' : 'fa fa-bell');
+    return _el$5;
+  })(), (() => {
+    var _el$8 = _tmpl$4(),
+      _el$9 = _el$8.firstChild,
+      _el$0 = _el$9.nextSibling,
+      _el$1 = _el$0.firstChild;
+    _el$0.$$click = () => props.set({
+      invert: !props.settings.invert
+    });
+    createRenderEffect(() => _el$1.className = props.settings.invert ? 'fa fa-toggle-on' : 'fa fa-toggle-off');
+    return _el$8;
+  })(), (() => {
+    var _el$10 = _tmpl$6();
+      _el$10.firstChild;
+    insert(_el$10, createComponent(Output, {
       getContent: () => stringify('Zen Reader export', props.feeds),
       name: "exported feeds.opml",
       type: "application/xml",
       get children() {
-        return _tmpl$4();
+        return _tmpl$5();
       }
     }), null);
-    return _el$5;
-  })(), (() => {
-    var _el$8 = _tmpl$6(),
-      _el$9 = _el$8.firstChild,
-      _el$0 = _el$9.nextSibling;
-    _el$0.$$click = () => props.add([], false, true);
-    return _el$8;
-  })(), (() => {
-    var _el$1 = _tmpl$7(),
-      _el$10 = _el$1.firstChild;
-    _el$1.addEventListener("dragleave", () => setState({
-      drag: false
-    }));
-    _el$1.addEventListener("dragover", event => {
+    return _el$10;
+  })(), createComponent(Input, {
+    onFiles: importFiles,
+    onDrop: event => {
+      event.preventDefault();
+      importFiles(event.dataTransfer.files);
+    },
+    onDragOver: event => {
       event.preventDefault();
       setState({
         drag: true
       });
-    });
-    _el$1.addEventListener("drop", event => {
-      event.preventDefault();
-      importFiles(event.dataTransfer.files);
-    });
-    insert(_el$10, () => state.error || (state.success ? 'Successfully imported OPML' : 'Drop opml here to import'));
-    createRenderEffect(_$p => style(_el$10, `color: ${state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'}; border: 2px dashed; margin: 1.5em 0; padding: 1.5em; text-align: center; border-radius: 5px; width: 100%`, _$p));
-    return _el$1;
-  })()];
+    },
+    onDragLeave: () => setState({
+      drag: false
+    }),
+    get children() {
+      var _el$13 = _tmpl$7();
+      insert(_el$13, () => state.error || (state.success ? 'Successfully imported OPML' : 'Drop opml here to import'));
+      createRenderEffect(_$p => style(_el$13, `color: ${state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'}; border: 2px dashed; margin: 1.5em 0; padding: 1.5em; text-align: center; border-radius: 5px; width: 100%`, _$p));
+      return _el$13;
+    }
+  })];
 };
 delegateEvents(["click"]);
 
-var _tmpl$$a = /*#__PURE__*/template(`<a class=github-corner><svg width=80 height=80 viewBox="0 0 250 250"><path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path><path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2"fill=currentColor class=octo-arm style="transform-origin:130px 106px"></path><path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z"fill=currentColor class=octo-body></path></svg><style>.github-corner:hover .octo-arm\{animation:octocat-wave 560ms ease-in-out}@keyframes octocat-wave\{0%,100%\{transform:rotate(0)}20%,60%\{transform:rotate(-25deg)}40%,80%\{transform:rotate(10deg)}}@media (max-width:500px)\{.github-corner:hover .octo-arm\{animation:none}.github-corner .octo-arm\{animation:octocat-wave 560ms ease-in-out}}`);
-const Github = props => (() => {
-  var _el$ = _tmpl$$a(),
-    _el$2 = _el$.firstChild;
-  createRenderEffect(_p$ => {
-    var _v$ = 'https://github.com/' + props.repo,
-      _v$2 = `fill: ${props.background}; color: ${props.color}; position: absolute; border: 0; top: 0; right: 0`;
-    _v$ !== _p$.e && setAttribute(_el$, "href", _p$.e = _v$);
-    _p$.t = style(_el$2, _v$2, _p$.t);
-    return _p$;
-  }, {
-    e: undefined,
-    t: undefined
-  });
-  return _el$;
-})();
-
-var _tmpl$$9 = /*#__PURE__*/template(`<header class=grow style=font-size:2em><h2><a href=https://github.com/niklasbuschmann/zenreader target=_blank>Zen Reader`),
-  _tmpl$2$6 = /*#__PURE__*/template(`<div><span><span class="fa fa-code"></span>&numsp;with&numsp;<b style=color:#f45>&lt;3</b></span><span>Niklas Buschmann</span><span>2015-2025`);
-const About = props => [createComponent(Github, {
-  background: "#46f",
-  color: "white",
-  repo: "niklasbuschmann/zenreader"
-}), _tmpl$$9(), _tmpl$2$6()];
-
 var _tmpl$$8 = /*#__PURE__*/template(`<button class=red style=color:inherit><span class="fa fa-power-off icon"></span>Logout`),
-  _tmpl$2$5 = /*#__PURE__*/template(`<dialog open><div class="dark settings overflow"style=width:47em;height:27em><aside><nav class=grow><button><span class="icon fa fa-user-circle"></span>Login</button><button><span class="icon fa fa-wrench"></span>General</button><button><span class="icon fa fa-rss"></span>Feeds</button><button><span class="icon fa fa-terminal"></span>About</button></nav></aside><main class=spread style=position:relative>`);
+  _tmpl$2$5 = /*#__PURE__*/template(`<dialog open><div class="dark settings overflow"style=width:47em;height:30em><aside><nav class=grow><button><span class="icon fa fa-user-circle"></span>Login</button><button><span class="icon fa fa-wrench"></span>General</button></nav></aside><main class=spread style=position:relative>`);
 const nuke = () => {
   window.onpagehide = null;
   window.localStorage.removeItem('state');
@@ -1568,26 +1700,22 @@ const Settings = props => (() => {
     _el$4 = _el$3.firstChild,
     _el$5 = _el$4.firstChild,
     _el$6 = _el$5.nextSibling,
-    _el$7 = _el$6.nextSibling,
-    _el$8 = _el$7.nextSibling,
-    _el$0 = _el$3.nextSibling;
+    _el$8 = _el$3.nextSibling;
   _el$.$$click = () => props.configure(false);
   _el$2.$$click = event => event.stopPropagation();
   _el$5.$$click = () => props.configure('Login');
   _el$6.$$click = () => props.configure('General');
-  _el$7.$$click = () => props.configure('Feeds');
-  _el$8.$$click = () => props.configure('About');
   insert(_el$3, createComponent(Show, {
     get when() {
       return !api.rss2json;
     },
     get children() {
-      var _el$9 = _tmpl$$8();
-      _el$9.$$click = nuke;
-      return _el$9;
+      var _el$7 = _tmpl$$8();
+      _el$7.$$click = nuke;
+      return _el$7;
     }
   }), null);
-  insert(_el$0, createComponent(Show, {
+  insert(_el$8, createComponent(Show, {
     get when() {
       return props.configuring === 'Login';
     },
@@ -1599,27 +1727,12 @@ const Settings = props => (() => {
       });
     }
   }), null);
-  insert(_el$0, createComponent(Show, {
+  insert(_el$8, createComponent(Show, {
     get when() {
       return props.configuring === 'General';
     },
     get children() {
       return createComponent(General, {
-        get set() {
-          return props.set;
-        },
-        get settings() {
-          return props.settings;
-        }
-      });
-    }
-  }), null);
-  insert(_el$0, createComponent(Show, {
-    get when() {
-      return props.configuring === 'Feeds';
-    },
-    get children() {
-      return createComponent(Feeds, {
         get set() {
           return props.set;
         },
@@ -1635,37 +1748,19 @@ const Settings = props => (() => {
       });
     }
   }), null);
-  insert(_el$0, createComponent(Show, {
-    get when() {
-      return props.configuring === 'About';
-    },
-    get children() {
-      return createComponent(About, {});
-    }
-  }), null);
   createRenderEffect(_p$ => {
     var _v$ = {
         'blue selected': props.configuring === 'Login'
       },
       _v$2 = {
         'blue selected': props.configuring === 'General'
-      },
-      _v$3 = {
-        'blue selected': props.configuring === 'Feeds'
-      },
-      _v$4 = {
-        'blue selected': props.configuring === 'About'
       };
     _p$.e = classList(_el$5, _v$, _p$.e);
     _p$.t = classList(_el$6, _v$2, _p$.t);
-    _p$.a = classList(_el$7, _v$3, _p$.a);
-    _p$.o = classList(_el$8, _v$4, _p$.o);
     return _p$;
   }, {
     e: undefined,
-    t: undefined,
-    a: undefined,
-    o: undefined
+    t: undefined
   });
   return _el$;
 })();
@@ -1701,7 +1796,7 @@ const Category = props => (() => {
     _el$2 = _el$.firstChild;
     _el$2.firstChild;
     var _el$4 = _el$2.nextSibling;
-  addEventListener(_el$, "click", props.select);
+  addEventListener(_el$, "click", props.select, true);
   insert(_el$2, () => props.title, null);
   insert(_el$4, () => props.count || '');
   createRenderEffect(() => _el$.classList.toggle("selected", !!props.selected));
@@ -1712,7 +1807,7 @@ const MenuItem = props => (() => {
     _el$6 = _el$5.firstChild,
     _el$7 = _el$6.nextSibling,
     _el$8 = _el$7.nextSibling;
-  addEventListener(_el$5, "click", props.select);
+  addEventListener(_el$5, "click", props.select, true);
   insert(_el$6, createComponent(Favicon, {
     get src() {
       return props.url;
@@ -1720,7 +1815,7 @@ const MenuItem = props => (() => {
   }), null);
   insert(_el$6, () => props.title, null);
   insert(_el$7, () => props.count || '');
-  addEventListener(_el$8, "click", props.edit);
+  addEventListener(_el$8, "click", props.edit, true);
   createRenderEffect(() => _el$5.classList.toggle("selected", !!props.selected));
   return _el$5;
 })();
@@ -1803,7 +1898,7 @@ const Header = props => (() => {
     _el$7 = _el$6.nextSibling,
     _el$8 = _el$7.nextSibling;
   _el$4.$$input = event => props.search(event.target.value.toLowerCase());
-  addEventListener(_el$6, "click", props.markall);
+  addEventListener(_el$6, "click", props.markall, true);
   _el$7.$$click = () => props.set({
     showread: !props.showread
   });
@@ -1846,7 +1941,7 @@ const Edit = props => (() => {
     _el$1 = _el$0.firstChild;
   _el$.$$click = () => props.replace([]);
   _el$2.$$click = event => event.stopPropagation();
-  insert(_el$3, () => props.old.title || 'Subscribe');
+  insert(_el$3, () => props.old.title ? 'Edit' : 'Subscribe');
   insert(_el$0, (() => {
     var _c$ = memo(() => !!props.old.title);
     return () => _c$() ? (() => {
@@ -2125,9 +2220,6 @@ start().catch(error => setState({
   error,
   configuring: 'Login'
 }));
-window.onpagehide = () => {
-  if (api.rss2json) api.save('articles', state.settings.cache ? state.articles : {}).catch(actions.throwerror);else localStorage.setItem('state', state.settings.cache ? JSON.stringify(state) : '');
-};
 createEffect(() => document.body.style.colorScheme = state.settings.dark ? 'dark' : 'light');
 render(() => createComponent(App, mergeProps(state, actions, {
   get selected() {
