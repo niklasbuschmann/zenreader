@@ -1405,7 +1405,7 @@ const save = async (param, value) => {
   if (rss2json) return localStorage.setItem('rss2json.' + param, JSON.stringify(value));
   return query(`api/${param}/`, value);
 };
-const articles$1 = async url => {
+const articles$2 = async url => {
   const endpoint = rss2json ? 'https://api.rss2json.com/v1/api.json?rss_url=' : 'feed/';
   const response = await fetch(endpoint + encodeURIComponent(url));
   if (!response.ok) throw new Error(`Connection failed: Could not load articles from ${url}`);
@@ -1445,7 +1445,7 @@ var api = {
   login,
   load,
   save,
-  articles: articles$1,
+  articles: articles$2,
   notify,
   init
 };
@@ -1487,18 +1487,18 @@ const parse = xml => {
 };
 
 var _tmpl$$8 = /*#__PURE__*/template(`<p><b>Articles per feed</b><input type=number min=1 max=200 style="padding:.1em .5em">`),
-  _tmpl$2$5 = /*#__PURE__*/template(`<p><b>Notifications</b><input type=checkbox switch>`),
-  _tmpl$3$3 = /*#__PURE__*/template(`<small role=status>`),
-  _tmpl$4 = /*#__PURE__*/template(`<p><b>Dark menu</b><input type=checkbox switch>`),
+  _tmpl$2$5 = /*#__PURE__*/template(`<small>`),
+  _tmpl$3$3 = /*#__PURE__*/template(`<p><b>Notifications</b><input type=checkbox switch>`),
+  _tmpl$4 = /*#__PURE__*/template(`<p><b>Dark sidebar</b><input type=checkbox switch>`),
   _tmpl$5 = /*#__PURE__*/template(`<span><a style=display:none>`),
   _tmpl$6 = /*#__PURE__*/template(`<div><input type=file style=display:none>`),
   _tmpl$7 = /*#__PURE__*/template(`<div>`),
-  _tmpl$8 = /*#__PURE__*/template(`<p role=alert>`),
+  _tmpl$8 = /*#__PURE__*/template(`<p>`),
   _tmpl$9 = /*#__PURE__*/template(`<h3>Login`),
-  _tmpl$0 = /*#__PURE__*/template(`<form style="margin:2em 0"><input name=username autocomplete=username placeholder=username autofocus required><input name=password type=password placeholder=password autocomplete=current-password><button type=submit>Sign in`),
-  _tmpl$1 = /*#__PURE__*/template(`<button><span class="fa fa-download">`),
+  _tmpl$0 = /*#__PURE__*/template(`<form style="margin:2em 0"><input name=username autocomplete=username placeholder=username autofocus required><input name=password type=password placeholder=password autocomplete=current-password><button type=submit style=line-height:2em>Sign in`),
+  _tmpl$1 = /*#__PURE__*/template(`<span class="fa fa-download"style=cursor:pointer>`),
   _tmpl$10 = /*#__PURE__*/template(`<p><b>Export OPML`),
-  _tmpl$11 = /*#__PURE__*/template(`<main style="width:min(40em, 100% - 1.5rem)"><section class=spread>`);
+  _tmpl$11 = /*#__PURE__*/template(`<main style="width:min(40em, 100% - 1.5rem)"><section class=spread><h2 style=justify-content:center>Settings`);
 const General = props => {
   const [invalid, setInvalid] = createSignal(false);
   const articles = ({
@@ -1537,22 +1537,27 @@ const General = props => {
     _el$3.addEventListener("change", articles);
     createRenderEffect(() => _el$3.value = props.settings.load);
     return _el$;
-  })(), (() => {
-    var _el$4 = _tmpl$2$5(),
-      _el$5 = _el$4.firstChild,
-      _el$6 = _el$5.nextSibling;
-    _el$6.addEventListener("change", notifications);
-    createRenderEffect(() => _el$6.disabled = !window.Notification);
-    createRenderEffect(() => _el$6.checked = !!props.settings.notify && window.Notification?.permission === 'granted');
-    return _el$4;
   })(), createComponent(Show, {
     get when() {
-      return !window.Notification || notice();
+      return window.Notification;
     },
     get children() {
-      var _el$7 = _tmpl$3$3();
-      insert(_el$7, () => notice() || 'Notifications are unavailable in this browser.');
-      return _el$7;
+      var _el$4 = _tmpl$3$3(),
+        _el$5 = _el$4.firstChild,
+        _el$6 = _el$5.nextSibling;
+      _el$6.addEventListener("change", notifications);
+      insert(_el$4, createComponent(Show, {
+        get when() {
+          return notice();
+        },
+        get children() {
+          var _el$7 = _tmpl$2$5();
+          insert(_el$7, notice);
+          return _el$7;
+        }
+      }), null);
+      createRenderEffect(() => _el$6.checked = !!props.settings.notify && window.Notification?.permission === 'granted');
+      return _el$4;
     }
   }), (() => {
     var _el$8 = _tmpl$4(),
@@ -1659,40 +1664,37 @@ const Feeds = props => {
     }),
     get children() {
       var _el$13 = _tmpl$7();
-      insert(_el$13, () => state.error || (state.success ? 'Successfully imported OPML' : 'Drop opml here to import'));
+      insert(_el$13, () => state.error || (state.success ? 'Successfully imported OPML' : 'Drop OPML here to import'));
       createRenderEffect(_$p => style(_el$13, `color: ${state.error ? '#f24' : state.drag || state.success ? '#0c0' : '#46f'}; border: 2px dashed; margin: 1em 0; padding: 1.5em; text-align: center; border-radius: 5px; width: 100%; background: #57f1`, _$p));
       return _el$13;
     }
   });
 };
-const Login = props => {
-  const login = event => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    api.login(data.get('username'), data.get('password'));
-  };
-  return createComponent(Show, {
-    get when() {
-      return memo(() => !!props.error)() && !props.loading;
-    },
-    get children() {
-      return [(() => {
-        var _el$14 = _tmpl$8();
-        insert(_el$14, (() => {
-          var _c$ = memo(() => props.error.status === 401);
-          return () => _c$() ? api.user.credentials ? 'Check your username and password.' : '' : props.error.message || String(props.error);
-        })());
-        return _el$14;
-      })(), _tmpl$9(), (() => {
-        var _el$16 = _tmpl$0(),
-          _el$17 = _el$16.firstChild;
-        _el$16.addEventListener("submit", login);
-        createRenderEffect(() => _el$17.value = api.user.name || '');
-        return _el$16;
-      })()];
-    }
-  });
-};
+const Login = props => createComponent(Show, {
+  get when() {
+    return memo(() => !!props.error)() && !props.loading;
+  },
+  get children() {
+    return [(() => {
+      var _el$14 = _tmpl$8();
+      insert(_el$14, (() => {
+        var _c$ = memo(() => props.error.status === 401);
+        return () => _c$() ? api.user.credentials ? 'Check your username and password.' : '' : props.error.message || String(props.error);
+      })());
+      return _el$14;
+    })(), _tmpl$9(), (() => {
+      var _el$16 = _tmpl$0(),
+        _el$17 = _el$16.firstChild;
+      _el$16.addEventListener("submit", event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        api.login(data.get('username'), data.get('password'));
+      });
+      createRenderEffect(() => _el$17.value = api.user.name || '');
+      return _el$16;
+    })()];
+  }
+});
 const Settings = props => createComponent(Dialog, {
   dismiss: () => props.configure(false),
   get focusHeading() {
@@ -1701,6 +1703,7 @@ const Settings = props => createComponent(Dialog, {
   get children() {
     var _el$18 = _tmpl$11(),
       _el$19 = _el$18.firstChild;
+      _el$19.firstChild;
     insert(_el$19, createComponent(Login, {
       get error() {
         return props.error;
@@ -1722,9 +1725,9 @@ const Settings = props => createComponent(Dialog, {
             return props.settings;
           }
         }), (() => {
-          var _el$20 = _tmpl$10();
-            _el$20.firstChild;
-          insert(_el$20, createComponent(Output, {
+          var _el$21 = _tmpl$10();
+            _el$21.firstChild;
+          insert(_el$21, createComponent(Output, {
             getContent: () => stringify('Zen Reader export', props.feeds),
             name: "exported feeds.opml",
             type: "application/xml",
@@ -1732,7 +1735,7 @@ const Settings = props => createComponent(Dialog, {
               return _tmpl$1();
             }
           }), null);
-          return _el$20;
+          return _el$21;
         })(), createComponent(Feeds, {
           get feeds() {
             return props.feeds;
@@ -2073,7 +2076,7 @@ const background = props => {
   if (props.searching) return 'Nothing found ...';
   return 'No new articles available';
 };
-const articles = props => props.selected.flatMap(feed => props.articles[feed] || []).filter(article => {
+const articles$1 = props => props.selected.flatMap(feed => props.articles[feed] || []).filter(article => {
   if (props.searching) return ['title', 'author', 'content'].some(key => article[key]?.toLowerCase().includes(props.searching));
   return props.settings.showread || !props.read[article.id];
 }).sort((a, b) => b.date - a.date);
@@ -2081,7 +2084,7 @@ const Articles = props => (() => {
   var _el$2 = _tmpl$2();
   insert(_el$2, createComponent(For, {
     get each() {
-      return articles(props);
+      return articles$1(props);
     },
     get fallback() {
       return (() => {

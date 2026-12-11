@@ -26,16 +26,15 @@ const General = props => {
       <b>Articles per feed</b>
       <input type="number" min="1" max="200" style="padding: .1em .5em" value={props.settings.load} onChange={articles} onKeyDown={event => {if (event.key === 'Enter') event.currentTarget.blur()}} />
     </p>
-    <p>
-      <b>Notifications</b>
-      <input type="checkbox" switch checked={!!props.settings.notify && window.Notification?.permission === 'granted'}
-        disabled={!window.Notification} onChange={notifications} />
-    </p>
-    <Show when={!window.Notification || notice()}>
-      <small role="status">{notice() || 'Notifications are unavailable in this browser.'}</small>
+    <Show when={window.Notification}>
+      <p>
+        <b>Notifications</b>
+        <input type="checkbox" switch checked={!!props.settings.notify && window.Notification?.permission === 'granted'} onChange={notifications} />
+        <Show when={notice()}><small>{notice()}</small></Show>
+      </p>
     </Show>
     <p>
-      <b>Dark menu</b>
+      <b>Dark sidebar</b>
       <input type="checkbox" switch checked={props.settings.invert} onChange={({currentTarget}) => props.set({invert: currentTarget.checked})} />
     </p>
   </>;
@@ -82,30 +81,24 @@ const Feeds = props => {
       onDragOver={event => {event.preventDefault(); setState({drag: true})}}
       onDragLeave={() => setState({drag: false})}>
       <div style={`color: ${state.error ? '#f24' : (state.drag || state.success) ? '#0c0' : '#46f'}; border: 2px dashed; margin: 1em 0; padding: 1.5em; text-align: center; border-radius: 5px; width: 100%; background: #57f1`}>
-        {state.error || (state.success ? 'Successfully imported OPML' : 'Drop opml here to import')}
+        {state.error || (state.success ? 'Successfully imported OPML' : 'Drop OPML here to import')}
       </div>
   </Input>;
 };
 
-const Login = props => {
-  const login = event => {
+const Login = props => <Show when={props.error && !props.loading}>
+  <p>{props.error.status === 401 ? (api.user.credentials ? 'Check your username and password.' : '') : props.error.message || String(props.error)}</p>
+  <h3>Login</h3>
+  <form style="margin: 2em 0" onSubmit={event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     api.login(data.get('username'), data.get('password'));
-  };
-
-  return <Show when={props.error && !props.loading}>
-    <p role="alert">{props.error.status === 401
-      ? (api.user.credentials ? 'Check your username and password.' : '')
-      : props.error.message || String(props.error)}</p>
-    <h3>Login</h3>
-    <form style="margin: 2em 0" onSubmit={login}>
-      <input name="username" autocomplete="username" placeholder="username" autofocus required value={api.user.name || ''} />
-      <input name="password" type="password" placeholder="password" autocomplete="current-password" />
-      <button type="submit">Sign in</button>
-    </form>
-  </Show>;
-};
+  }}>
+    <input name="username" autocomplete="username" placeholder="username" autofocus required value={api.user.name || ''} />
+    <input name="password" type="password" placeholder="password" autocomplete="current-password" />
+    <button style="line-height: 2em" type="submit">Sign in</button>
+  </form>
+</Show>;
 
 
 const Settings = props =>
@@ -113,10 +106,11 @@ const Settings = props =>
     focusHeading={!props.error && props.configuring !== 'import'}>
     <main style="width: min(40em, 100% - 1.5rem)">
       <section class="spread">
+        <h2 style="justify-content: center">Settings</h2>
         <Login error={props.error} loading={props.loading} />
         <Show when={!props.error || props.loading}>
           <General set={props.set} settings={props.settings} />
-          <p><b>Export OPML</b><Output getContent={() => stringify('Zen Reader export', props.feeds)} name="exported feeds.opml" type="application/xml"><button><span class="fa fa-download"></span></button></Output></p>
+          <p><b>Export OPML</b><Output getContent={() => stringify('Zen Reader export', props.feeds)} name="exported feeds.opml" type="application/xml"><span style="cursor: pointer" class="fa fa-download"></span></Output></p>
           <Feeds feeds={props.feeds} add={props.replace} />
         </Show>
       </section>
