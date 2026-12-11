@@ -1,8 +1,5 @@
 $light: #ffffff
 $dark: #282834
-$red: #f24
-$green: #0d3
-$blue: #46f
 
 @function gray($alpha)
   @return rgba(51%, 53%, 59%, $alpha)
@@ -13,9 +10,6 @@ body
   margin: 0
   background: light-dark($light, $dark)
   color: light-dark($dark, $light)
-
-body, dialog
-  width: 100vw
   height: 100vh
 
 body, header, footer
@@ -27,7 +21,7 @@ main, aside, aside nav
   flex-direction: column
 
 a
-  color: light-dark($blue, #27f)
+  color: light-dark(#57f, #27f)
   &:not(:hover), header &
     text-decoration: inherit
   header &:not(:hover), aside &:not(:hover)
@@ -39,13 +33,13 @@ button, input
 button
   cursor: pointer
   &:hover
-    color: light-dark($blue, #27f)
+    color: light-dark(#57f, #27f)
 
 a, button, article
   transition: .2s
 
 hr
-  border: 1px dashed
+  border-top: 1px dashed gray(20%)
   margin: 2em 0
 
 blockquote
@@ -97,6 +91,8 @@ thead, tr:hover
   background: gray(18%)
 
 dialog
+  width: 100%
+  height: 100%
   background: gray(10%)
   backdrop-filter: blur(8px)
   border: none
@@ -123,12 +119,12 @@ aside
     color: inherit
 
 main
-  width: 75%
   article, > header
     padding: .75em 2em
   header button:not(:first-child, :last-child)
     margin: 0 3em
   body > &
+    width: 75%
     box-shadow: 0 0 0 1px gray(22%)
 
 dialog
@@ -175,9 +171,6 @@ dialog main p:not(:has(input[type="text"]), :first-of-type)
   margin: 0
   padding: 1em 0
   border-top: 1px solid gray(20%)
-
-strong, b
-  -webkit-font-smoothing: antialiased
 
 .dark
   background: $dark

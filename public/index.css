@@ -4,10 +4,6 @@ body {
   margin: 0;
   background: light-dark(#ffffff, #282834);
   color: light-dark(#282834, #ffffff);
-}
-
-body, dialog {
-  width: 100vw;
   height: 100vh;
 }
 
@@ -22,7 +18,7 @@ main, aside, aside nav {
 }
 
 a {
-  color: light-dark(#46f, #27f);
+  color: light-dark(#57f, #27f);
 }
 a:not(:hover), header a {
   text-decoration: inherit;
@@ -39,7 +35,7 @@ button {
   cursor: pointer;
 }
 button:hover {
-  color: light-dark(#46f, #27f);
+  color: light-dark(#57f, #27f);
 }
 
 a, button, article {
@@ -47,7 +43,7 @@ a, button, article {
 }
 
 hr {
-  border: 1px dashed;
+  border-top: 1px dashed rgba(51%, 53%, 59%, 0.2);
   margin: 2em 0;
 }
 
@@ -109,6 +105,8 @@ thead, tr:hover {
 }
 
 dialog {
+  width: 100%;
+  height: 100%;
   background: rgba(51%, 53%, 59%, 0.1);
   backdrop-filter: blur(8px);
   border: none;
@@ -142,9 +140,6 @@ aside nav button:hover, aside nav button.selected {
   color: inherit;
 }
 
-main {
-  width: 75%;
-}
 main article, main > header {
   padding: 0.75em 2em;
 }
@@ -152,6 +147,7 @@ main header button:not(:first-child, :last-child) {
   margin: 0 3em;
 }
 body > main {
+  width: 75%;
   box-shadow: 0 0 0 1px rgba(51%, 53%, 59%, 0.22);
 }
 
@@ -209,10 +205,6 @@ dialog main p:not(:has(input[type=text]), :first-of-type) {
   margin: 0;
   padding: 1em 0;
   border-top: 1px solid rgba(51%, 53%, 59%, 0.2);
-}
-
-strong, b {
-  -webkit-font-smoothing: antialiased;
 }
 
 .dark {
