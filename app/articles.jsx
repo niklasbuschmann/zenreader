@@ -63,15 +63,10 @@ export default ({feeds, articles, selected, read, failed, edit, ...props}) => {
   const [current, open] = useState({});
   const {compact, showread} = props.settings;
   const errors = feeds.filter(({url}) => failed[url]);
-  const empty = () => {
-    if (!feeds.length)
-      return <button class="primary" onClick={() => edit(true)}>Subscribe to a feed</button>;
-    if (feeds.some(({url}) => !articles[url]))
-      return 'Loading articles ...';
-    if (selected.query)
-      return 'No matching articles';
-    return showread ? null : 'You’re all caught up';
-  };
+  const notice = !feeds.length ? <button class="primary" onClick={() => edit(true)}>Subscribe to a feed</button>
+    : feeds.some(({url}) => !articles[url]) ? 'Loading articles ...'
+    : selected.query ? 'No matching articles'
+    : showread ? null : 'You’re all caught up';
   const all = useMemo(() => feeds
     .flatMap(feed => (articles[feed.url] || []).map((article, i) => ({...article, feed, key: article.id + i})))
     .sort((a, b) => b.date - a.date), [feeds, articles]);
@@ -84,13 +79,10 @@ export default ({feeds, articles, selected, read, failed, edit, ...props}) => {
     ?? items.find(item => item.feed.url === current.feed.url && item.id === current.id && item.date === current.date));
   const visible = showread ? items : items.filter(item => item === active || !read[item.id]);
   const fn = item => () => {
-    if (current?.id == item.id) {
-      props.mark(item.id, !read[item.id]);
-      block = true;
-    } else {
-      if (!block && current?.id != null) props.mark(current.id, true);
-      block = false;
-    }
+    const same = current?.id == item.id;
+    if (same) props.mark(item.id, !read[item.id]);
+    else if (!block && current?.id != null) props.mark(current.id, true);
+    block = same;
     open(item);
   };
   const step = n => open(visible[visible.indexOf(active) + n] || current);
@@ -105,7 +97,7 @@ export default ({feeds, articles, selected, read, failed, edit, ...props}) => {
              <Preview item={item} />
            </button>
         )}
-        {empty() && <div class="notice">{empty()}</div>}
+        {notice && <div class="notice">{notice}</div>}
       </div>
     </section>
     <Article {...props} isread={read[current.id]} item={current} back={() => open({})} step={step}/>

@@ -9,34 +9,30 @@ const user = readLocal('user') || {name: 'user', password: ''};
 let backend = 'server';
 let lastArticles = {};
 
-async function query(url, body, {name, password} = user) {
-  const token = new TextEncoder().encode(name + ':' + password).toBase64();
-  const response = await fetch(url, {
+async function request(url, body) {
+  const response = await fetch(url, backend === 'server' ? {
     method: body === undefined ? 'GET' : 'PUT',
-    headers: {Authorization: 'Basic ' + token, 'Content-Type': 'application/json'},
+    headers: {
+      Authorization: 'Basic ' + new TextEncoder().encode(user.name + ':' + user.password).toBase64(),
+      'Content-Type': 'application/json'
+    },
     body: JSON.stringify(body)
-  });
+  } : {signal: AbortSignal.timeout(30000)});
   if (!response.ok) throw response;
   return response;
 }
 
-async function readAccount(auth) {
-  const response = await query('api/', undefined, auth).catch(error => {
-    if (!(error instanceof TypeError) && ![404, 405].includes(error.status)) throw error;
-  });
-  if (!response || response.headers.get('content-type')?.includes('text/html')) return null;
-  return response.json();
-}
-
-async function login(name, password) {
-  const next = {name, password, credentials: true};
-  const account = await readAccount(next).catch(error => error);
-  writeLocal('user', next);
+function login(name, password) {
+  writeLocal('user', {name, password, credentials: true});
   location.reload();
 }
 
 async function load() {
-  const account = await readAccount();
+  const response = await request('api/').catch(error => {
+    if (!(error instanceof TypeError) && ![404, 405].includes(error.status)) throw error;
+  });
+  const account = response && !response.headers.get('content-type')?.includes('text/html')
+    ? await response.json() : null;
   backend = !account ? 'rss2json' : account.device ? 'device' : 'server';
   const get = key => backend === 'server' ? account[key] : readLocal('rss2json.' + key);
   const articles = get('articles') || {};
@@ -47,12 +43,8 @@ async function load() {
   };
 }
 
-async function save(obj) {
-  return Promise.all(Object.entries(obj).map(([key, value]) => {
-    if (backend === 'server') return query('api/' + key + '/', value);
-    return writeLocal('rss2json.' + key, value);
-  }));
-}
+const save = async obj => Promise.all(Object.entries(obj).map(([key, value]) => backend === 'server'
+  ? request('api/' + key + '/', value) : writeLocal('rss2json.' + key, value)));
 
 function text(html) {
   const box = document.createElement('template');
@@ -67,12 +59,7 @@ const prepare = ({title, content, image, ...item}) => ({
 
 async function fetchFeed(url) {
   const base = backend === 'rss2json' ? 'https://api.rss2json.com/v1/api.json?rss_url=' : 'feed/';
-  const target = base + encodeURIComponent(url);
-  const response = backend === 'server'
-    ? await query(target)
-    : await fetch(target, {signal: AbortSignal.timeout(30000)});
-  if (!response.ok) throw new Error('Could not load feed');
-
+  const response = await request(base + encodeURIComponent(url));
   const data = await response.json();
   if (Array.isArray(data)) return data;
   const {default: parse, feedXML} = await import('./rss2json.js');
