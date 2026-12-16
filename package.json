@@ -1,0 +1,36 @@
+{
+  "name": "zenreader",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "type": "module",
+  "engines": {
+    "node": ">=23.4.0"
+  },
+  "scripts": {
+    "build": "vite build",
+    "watch": "vite build --watch",
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/niklasbuschmann/zenreader.git"
+  },
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/niklasbuschmann/zenreader/issues"
+  },
+  "homepage": "https://github.com/niklasbuschmann/zenreader#readme",
+  "devDependencies": {
+    "preact": "^11.3.0",
+    "sass": "^1.109",
+    "vite": "^8.4.3"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "feedparser": "^2.6.1",
+    "hono": "^5.0.2",
+    "xss": "^1.0.17"
+  }
+}

@@ -1,0 +1,663 @@
+// Theme
+
+@function ink($opacity: 1)
+  @return light-dark(rgba(#202124, $opacity), rgba(#f3f2ef, $opacity))
+
+@function accent($amount: 100%, $base: ink())
+  @if $amount == 100%
+    @return var(--accent)
+  @return color-mix(in srgb, var(--accent) $amount, $base)
+
+$sans: 'PT Sans', system-ui, sans-serif
+$serif: Georgia, serif
+$background: light-dark(#fff, #1d1e20)
+$panel: light-dark(#f7f7f5, #17181a)
+$primary: accent(65%)
+$cancel: light-dark(#126add, #67abff)
+$danger: light-dark(#d92121, #fe756f)
+$danger-tint: color-mix(in srgb, $danger 10%, transparent)
+$divider: 1px solid ink(.11)
+$border: 1px solid ink(.15)
+$reader-padding: max(3rem, 40% - 25rem)
+
+=row($gap: null)
+  display: flex
+  align-items: center
+  gap: $gap
+
+=column
+  display: flex
+  flex-direction: column
+  min-width: 0
+
+=grow
+  flex: 1
+  min-width: 0
+
+=size($width, $height: $width)
+  width: $width
+  height: $height
+
+// Base
+
+.orange
+  --accent: light-dark(#fa541b, #ff7b44)
+.rose
+  --accent: light-dark(#e63262, #ff7190)
+.violet
+  --accent: light-dark(#8849e6, #b490ff)
+.blue
+  --accent: light-dark(#1072ec, #67abff)
+.teal
+  --accent: light-dark(#008d87, #3bd4c3)
+.green
+  --accent: light-dark(#388a2e, #80d16a)
+.slate
+  --accent: light-dark(#647792, #a7b9d1)
+
+.sans
+  font: 400 1em/1.6 $sans
+
+.serif
+  font: 400 1em/1.6 $serif
+
+body
+  font: 1rem/1.45 $sans
+  margin: 0
+
+body > div
+  display: flex
+  color: ink()
+  background: $background
+  height: 100vh
+  height: 100dvh
+  overflow: hidden
+
+a, button, input
+  all: unset
+  box-sizing: border-box
+
+a, button, input, label, .row
+  transition: .2s ease background-color, border-color, color, box-shadow, opacity
+
+input::placeholder
+  color: ink(.7)
+
+a
+  cursor: pointer
+  color: accent(75%)
+  text-underline-offset: .15em
+  &:hover
+    text-decoration: underline
+
+h1, h2, h3, h4, h5, h6
+  line-height: 1.25
+
+hr
+  border: none
+  border-top: $divider
+  margin: 2rem 0
+
+img, video
+  max-width: 100%
+  height: auto
+  border-radius: .35rem
+
+blockquote
+  background: accent(8%, transparent)
+  border-left: 3px solid accent()
+  margin: 0
+  padding: 1px 1.5em
+  p
+    margin: .75em 0
+
+
+code, pre
+  font-family: ui-monospace, Consolas, monospace
+
+pre
+  font-size: .85em
+  background: $panel
+  border-radius: 5px
+  margin: 1.5em 0
+  padding: .8em 1.2em
+  overflow-x: auto
+
+code:not(pre code)
+  font-size: .9em
+  background: ink(10%)
+  border-radius: 3px
+  margin: 0 .1em
+  padding: .2em .4em
+
+table
+  display: inline-block
+  max-width: 100%
+  overflow-y: auto
+  border-collapse: collapse
+  border-radius: 2px
+
+th, td
+  padding: .5em 1em
+  border: 1px solid ink(16%)
+
+thead, tr:hover
+  background: ink(8%)
+
+:focus-visible
+  outline: 2px solid accent()
+  outline-offset: -2px
+
+.truncate
+  overflow: hidden
+  text-overflow: ellipsis
+  white-space: nowrap
+
+// Controls
+
+button
+  cursor: pointer
+  border-radius: .45rem
+  &:hover:where(:enabled)
+    background-color: ink(.11)
+  &:disabled
+    opacity: .5
+    cursor: not-allowed
+
+.icon, .badge
+  +size(1.2rem)
+  flex: none
+
+.tool, .badge
+  display: inline-flex
+  align-items: center
+  justify-content: center
+
+.tool
+  +size(2.25rem)
+  flex: none
+  color: ink(.7)
+
+.badge
+  border-radius: .29rem
+  background: #457492
+  font: 700 .88rem/1 $serif
+  color: white
+  overflow: hidden
+  svg
+    width: 95%
+
+dialog button, .primary
+  padding: .5rem 1rem
+  font-weight: 500
+  text-align: center
+  color: $background
+  background: $cancel
+  &:hover
+    background: ink()
+  &:active
+    transform: translate(1px, 1px)
+
+.primary
+  background: var(--accent)
+
+.danger
+  margin-right: auto
+  background: $danger
+
+// Layout
+
+aside, section, main
+  +column
+
+aside, section
+  box-sizing: border-box
+  border-right: $border
+
+main, .space
+  flex: 1
+
+nav, .list, .reader
+  flex: 1
+  min-height: 0
+  overflow: hidden auto
+  overscroll-behavior: contain
+
+.search-bar, .bar
+  +row
+  flex: none
+  height: 4.2rem
+  border-bottom: $divider
+
+.menu-button, .return, .focus aside, .focus section
+  display: none
+
+// Feeds
+
+aside
+  flex: 0 0 clamp(14rem, 20vw, 20rem)
+  font-size: .92rem
+  background: $panel
+  &.inverted
+    color-scheme: dark
+  footer
+    +row
+    padding: .8rem 1rem .8rem .85rem
+    justify-content: space-between
+    border-top: $divider
+    .tool
+      +size(auto)
+      padding: .6rem .65rem
+      color: ink(.93)
+
+.search-bar
+  padding: 0 1.06rem
+  gap: .55rem
+
+.search
+  +row(.52rem)
+  +grow
+  height: 2.45rem
+  padding: 0 .65rem
+  color: ink(.63)
+  border: $border
+  border-radius: .55rem
+  background: $background
+  transition: none
+  &:focus-within
+    border-color: accent()
+  .icon
+    width: 1.05rem
+  input
+    +grow
+    color: ink()
+    outline: none
+
+nav
+  padding: .8rem .8rem 1.2rem
+  h3
+    +row
+    justify-content: space-between
+    margin: 1.65rem 0 .55rem .72rem
+    height: 1.3rem
+    font-size: .75rem
+    color: ink(.63)
+    text-transform: uppercase
+    letter-spacing: .085em
+  button:hover
+    background: none
+  .tool
+    width: 2.5rem
+    .icon
+      width: 1rem
+    &:hover .icon
+      color: $primary
+
+.row
+  position: relative
+  margin: .12rem 0
+  border-radius: .5rem
+  font-weight: bold
+  > button:first-child
+    +row(.75rem)
+    +size(100%, 2.6rem)
+    padding: .62rem .72rem
+    text-align: left
+  .count
+    margin-left: auto
+    color: ink(.6)
+    font-size: .815rem
+  &.active
+    color: $primary
+    background: accent(18%, transparent)
+  &:hover
+    background: accent(26%, transparent)
+
+.editable
+  .tool
+    position: absolute
+    inset: 0 0 auto auto
+    height: 100%
+  .count
+    flex: none
+    min-width: 1rem
+    text-align: right
+    @media (hover: none)
+      margin-right: 2rem
+  @media (hover: hover)
+    &:not(:hover, :focus-within) .tool
+      opacity: 0
+    &:is(:hover, :focus-within) .count
+      visibility: hidden
+
+// Article list
+
+section
+  flex: 0 0 clamp(22rem, 30vw, 28rem)
+  > header
+    padding: 0 1rem 0 1.5rem
+    gap: .25rem
+    h1
+      font-size: 1.15em
+      margin: 0 auto 0 0
+    .icon
+      +size(1.25rem)
+    [aria-pressed]
+      color: color-mix(in srgb, ink() 70%, $background)
+      outline-color: currentColor
+
+.story
+  display: block
+  width: 100%
+  text-align: left
+  padding: 1.19rem 1.42rem 1.24rem
+  border-radius: 0
+  border-bottom: $divider
+  background-clip: padding-box
+  &:hover, &.selected
+    background-color: ink(.08)
+  .compact &
+    padding-block: .88rem
+
+.origin
+  +row(.45rem)
+  font-size: .81rem
+  font-weight: 700
+  color: ink(.7)
+  .badge
+    +size(1em)
+    font-size: .98rem
+    border-radius: .22rem
+  time
+    margin-left: auto
+    color: ink(.63)
+    font-weight: 400
+  .icon
+    +size(.9rem)
+    color: accent(75%)
+
+.seen
+  color: ink(.65)
+
+.hide .seen:not(.selected), .compact .summary :is(span, img)
+  display: none
+
+.summary
+  display: flex
+  align-items: flex-start
+  margin-top: .6rem
+  gap: .6rem
+  > div
+    +grow
+  strong, span
+    display: block
+    max-height: 2lh
+    line-clamp: 2
+    overflow: hidden
+  strong
+    font-size: 1.045rem
+    line-height: 1.34
+  span
+    margin-top: .34rem
+    font-size: .875rem
+    color: ink(.8)
+  img
+    width: 5em
+    aspect-ratio: 1
+    object-fit: cover
+
+// Reader
+
+main > header
+  padding-inline: $reader-padding
+  gap: min(1em, 3vw)
+  .tool
+    color: ink(.93)
+
+.type
+  font: 1.24rem $serif
+
+.reader
+  padding: .75em $reader-padding 2rem
+
+article h1
+  font: 500 1.6em/1.08 $serif
+  letter-spacing: -.02em
+  a
+    color: inherit
+
+.meta
+  +row
+  flex-wrap: wrap
+  font-size: .95rem
+  color: ink(.7)
+  gap: .62rem
+  margin: -.25em 0 2em
+
+// Popovers and dialogs
+
+dialog, [popover]
+  border-radius: .85rem
+  box-shadow: 0 10px 20px rgba(black, .22)
+
+dialog
+  box-sizing: border-box
+  width: min(36rem, 100% - 2rem)
+  max-height: 85vh
+  padding: 2rem 2.5rem
+  border: $border
+  &::backdrop
+    backdrop-filter: blur(2px)
+    background: light-dark(#0006, #000c)
+  h1
+    margin: 0 0 1.5rem
+    font-size: 1.5rem
+  footer
+    +row(.75rem)
+    justify-content: flex-end
+    margin-top: 2rem
+    button:has(.icon)
+      +row(.5rem)
+
+[popover]
+  position-anchor: auto
+  position: fixed
+  inset: 4rem 1rem auto auto
+  margin: 0
+  font-size: .925rem
+  border: $divider
+  padding: .45rem
+  width: 13rem
+  hr
+    margin: 1em .5em
+  .adjust, > button
+    +row
+    justify-content: space-between
+    width: 100%
+  > button
+    padding: .6rem
+    .icon
+      color: accent(75%)
+      width: 1rem
+
+// Forms
+
+dialog form
+  label
+    display: block
+    font-weight: bold
+    margin-bottom: 1rem
+  input
+    width: 100%
+    margin-top: .25rem
+
+dialog form input, .setting input[type=number]
+  font-weight: 400
+  padding: .5rem .75rem
+  background: $background
+  border: 2px solid light-dark(#e4e4e7, #3f3f46)
+  border-radius: .45rem
+  &:focus
+    outline: none
+    border-color: accent()
+  &:user-invalid
+    border-color: $danger
+
+.setting input[type=number]
+  width: 5.5em
+
+.login
+  +column
+  gap: .75rem
+
+// Settings
+
+.setting, .import
+  +row(.75rem)
+  font-weight: bold
+  cursor: pointer
+
+.setting
+  box-sizing: border-box
+  justify-content: space-between
+  min-height: 3.5rem
+  border-top: $divider
+  .icon
+    margin-right: .55rem
+  + small
+    display: block
+    margin-bottom: .9rem
+    color: ink(.7)
+
+.palette
+  flex-wrap: wrap
+  gap: .35rem
+  padding-block: .6rem
+  cursor: default
+  > div
+    +row
+    max-width: 100%
+  input
+    forced-color-adjust: none
+    cursor: pointer
+    width: 2.25rem
+    min-width: 0
+    aspect-ratio: 1
+    padding: .36rem
+    border-radius: 50%
+    background: currentColor content-box
+    &:hover
+      box-shadow: inset 0 0 0 2px ink(.15)
+    &:checked
+      box-shadow: inset 0 0 0 2px
+    &:focus-visible
+      outline: 2px solid ink()
+      outline-offset: 1px
+
+.import, [role=switch]
+  font-size: .925rem
+
+[role=switch]
+  +size(2.35rem, 1.375rem)
+  padding: .1875rem
+  border-radius: 1rem
+  background: ink(.63)
+  &::before
+    content: ''
+    display: block
+    +size(1rem)
+    border-radius: 50%
+    background: white
+  &:checked
+    background: accent()
+    &::before
+      margin-left: auto
+  &:focus-visible
+    outline-offset: 3px
+
+.import
+  justify-content: center
+  padding: 2em 1em
+  margin: 1em 0
+  border: 2px dashed accent(70%, transparent)
+  border-radius: .6rem
+  background: accent(6%, transparent)
+  color: accent()
+  &:where(:hover, .drag)
+    background: accent(12%, transparent)
+    border-color: currentColor
+  &.success, &.error
+    border-color: currentColor
+  &.success
+    background: $panel
+    color: light-dark(#277250, #91dabb)
+  &.error
+    color: light-dark(#ac2821, #ffaaaa)
+  input
+    display: none
+
+// Messages
+
+.unread ~ .notice
+  display: none
+
+.notice
+  +column
+  align-items: center
+  padding: 1.4rem 1.4rem
+  font-size: .875rem
+  color: ink(.8)
+  background: $panel
+  &:has(button)
+    background: inherit
+  
+
+// Responsive layout
+
+@media (max-width: 1100px)
+  section
+    flex-basis: clamp(19rem, 34%, 23rem)
+  aside
+    display: none
+  .drawer aside
+    display: flex
+    position: fixed
+    box-sizing: content-box
+    z-index: 6
+    inset: 0 auto 0 0
+    width: min(19rem, 88vw)
+    input
+      font-size: 1rem
+  .menu-button
+    display: flex
+  .bar h1
+    margin-left: .4rem
+  .story
+    padding-inline: 1.05rem
+  .reader
+    padding-inline: 2rem
+
+@media (max-width: 760px)
+  section
+    flex-basis: 100%
+  body:has(main article) section, main:not(:has(article)), .maximize
+    display: none
+  .return
+    display: flex
+    margin-right: .25rem
+  body .bar
+    padding-inline: .5rem
+  body .tool
+    +size(2.5rem, 2.65rem)
+  .story
+    padding: 1.08rem 1.25rem
+  .summary img
+    width: 4.75rem
+  .reader
+    padding: 1.7rem 1.3rem 3rem
+  article
+    max-width: 36rem
+    h1
+      font-size: clamp(2rem, 7.7vw, 2.55rem)
+    .meta
+      font-size: .83rem
