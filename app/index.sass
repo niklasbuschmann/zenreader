@@ -3,9 +3,7 @@
 @function ink($opacity: 1)
   @return light-dark(rgba(#202124, $opacity), rgba(#f3f2ef, $opacity))
 
-@function accent($amount: 100%, $base: ink())
-  @if $amount == 100%
-    @return var(--accent)
+@function accent($amount, $base: ink())
   @return color-mix(in srgb, var(--accent) $amount, $base)
 
 $sans: 'PT Sans', system-ui, sans-serif
@@ -14,10 +12,21 @@ $background: light-dark(#fff, #1d1e20)
 $panel: light-dark(#f7f7f5, #17181a)
 $cancel: light-dark(#126add, #67abff)
 $danger: light-dark(#d92121, #fe756f)
-$danger-tint: color-mix(in srgb, $danger 10%, transparent)
 $divider: 1px solid ink(.11)
 $border: 1px solid ink(.15)
 $reader-padding: max(3rem, 40% - 25rem)
+
+@each $name, $color in (
+  "orange": light-dark(#fa541b, #ff7b44),
+  "rose": light-dark(#e63262, #ff7190),
+  "violet": light-dark(#8849e6, #b490ff),
+  "blue": light-dark(#1072ec, #67abff),
+  "teal": light-dark(#008d87, #3bd4c3),
+  "green": light-dark(#388a2e, #80d16a),
+  "slate": light-dark(#647792, #a7b9d1)
+)
+  .#{$name}
+    --accent: #{$color}
 
 =row($gap: null)
   display: flex
@@ -38,21 +47,6 @@ $reader-padding: max(3rem, 40% - 25rem)
   height: $height
 
 // Base
-
-.orange
-  --accent: light-dark(#fa541b, #ff7b44)
-.rose
-  --accent: light-dark(#e63262, #ff7190)
-.violet
-  --accent: light-dark(#8849e6, #b490ff)
-.blue
-  --accent: light-dark(#1072ec, #67abff)
-.teal
-  --accent: light-dark(#008d87, #3bd4c3)
-.green
-  --accent: light-dark(#388a2e, #80d16a)
-.slate
-  --accent: light-dark(#647792, #a7b9d1)
 
 .sans
   font: 400 1em/1.6 $sans
