@@ -59,7 +59,7 @@ const Feeds = ({feeds, replace}) => {
   };
 
   return <>
-    <a class="setting" download="exported feeds.opml" href={download}>Export OPML<Icon name="download"/></a>
+    <a class="setting" style="color: inherit" download="exported feeds.opml" href={download}>Export OPML<Icon name="download"/></a>
     <label class={`import ${status}`} onDrop={importFiles} onDragOver={event => {event.preventDefault(); setResult({status: 'drag', message: 'Almost done'});}}>
       <input type="file" multiple onChange={importFiles}/>
       <Icon name={status === 'success' ? 'check' : 'upload'}/>

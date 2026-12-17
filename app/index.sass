@@ -3,7 +3,7 @@
 @function ink($opacity: 1)
   @return light-dark(rgba(#202124, $opacity), rgba(#f3f2ef, $opacity))
 
-@function accent($amount: 1, $base: ink())
+@function accent($amount: 100%, $base: ink())
   @return color-mix(in srgb, var(--accent) $amount, $base)
 
 $sans: 'PT Sans', system-ui, sans-serif
