@@ -14,16 +14,21 @@ const authHeader = () => ({
   'Content-Type': 'application/json'
 });
 
+async function send(url, opts) {
+  const res = await fetch(url, opts);
+  if (!res.ok) throw res;
+  return res;
+}
+
 function login(name, password) {
   writeLocal('user', {name, password});
   location.reload();
 }
 
 async function load() {
-  const res = await fetch('api/', {headers: authHeader()}).catch(err => {
-    if (!(err instanceof TypeError)) throw err;
+  const res = await send('api/', {headers: authHeader()}).catch(err => {
+    if (!(err instanceof TypeError) && ![404, 405].includes(err.status)) throw err;
   });
-  if (res && !res.ok && ![404, 405].includes(res.status)) throw res;
   const account = res && !res.headers.get('content-type')?.includes('text/html') ? await res.json() : null;
   backend = !account ? 'rss2json' : account.device ? 'device' : 'server';
   const {feeds = [], read = {}, settings} = backend === 'server' ? account : readLocal('zenreader') || {};
@@ -31,7 +36,7 @@ async function load() {
 }
 
 const save = async patch => backend === 'server'
-  ? fetch('api/', {method: 'PATCH', headers: authHeader(), body: JSON.stringify(patch)})
+  ? send('api/', {method: 'PATCH', headers: authHeader(), body: JSON.stringify(patch)})
   : writeLocal('zenreader', {...readLocal('zenreader'), ...patch});
 
 function text(html) {
@@ -46,9 +51,12 @@ const prepare = ({title, content, image, ...item}) => ({
 });
 
 async function fetchFeed(url) {
-  const base = backend === 'rss2json' ? 'https://rss2json.com' : 'feed/';
-  const res = await fetch(base + encodeURIComponent(url), {signal: AbortSignal.timeout(30000)});
-  if (!res.ok) throw res;
+  const isFallback = backend === 'rss2json';
+  const base = isFallback ? 'https://rss2json.com' : 'feed/';
+  const res = await send(base + encodeURIComponent(url), {
+    headers: isFallback ? {} : authHeader(),
+    signal: AbortSignal.timeout(30000)
+  });
   const data = await res.json();
   if (Array.isArray(data)) return data;
   const {default: parse, feedXML} = await import('./rss2json.js');
