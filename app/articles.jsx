@@ -79,7 +79,7 @@ export default ({feeds, articles, selected, read, failed, edit, ...props}) => {
   const active = current.id && (items.find(item => item.key === current.key && item.date === current.date)
     ?? items.find(item => item.feed.url === current.feed.url && item.id === current.id && item.date === current.date));
   const visible = showread ? items : items.filter(item => item === active || !read[item.id]);
-  const fn = item => () => {
+  const click = item => {
     const same = current?.id == item.id;
     if (same) props.mark(item.id, !read[item.id]);
     else if (!block && current?.id != null) props.mark(current.id, true);
@@ -94,7 +94,7 @@ export default ({feeds, articles, selected, read, failed, edit, ...props}) => {
       <div class="list">
         {errors.length ? <span><b style="color: red">Error</b>: could not load <b>{errors.length === 1 ? errors[0].title : errors.length + ' feeds'}</b></span> : ''}
         {items.map(item =>
-           <button key={item.key} class={`story ${read[item.id] ? 'seen' : 'unread'} ${item == active ? 'selected' : ''}`} onClick={fn(item)}>
+           <button key={item.key} class={`story ${read[item.id] ? 'seen' : 'unread'} ${item == active ? 'selected' : ''}`} onClick={() => click(item)}>
              <Preview item={item} />
            </button>
         )}
