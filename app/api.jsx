@@ -9,18 +9,10 @@ const user = readLocal('user');
 let backend = 'server';
 let lastArticles = {};
 
-async function request(url, body) {
-  const response = await fetch(url, backend === 'server' ? {
-    method: body === undefined ? 'GET' : 'PATCH',
-    headers: {
-      Authorization: 'Basic ' + new TextEncoder().encode((user?.name ?? 'user') + ':' + (user?.password ?? '')).toBase64(),
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(body)
-  } : {signal: AbortSignal.timeout(30000)});
-  if (!response.ok) throw response;
-  return response;
-}
+const authHeader = () => ({
+  Authorization: 'Basic ' + new TextEncoder().encode(`${user?.name ?? 'user'}:${user?.password ?? ''}`).toBase64(),
+  'Content-Type': 'application/json'
+});
 
 function login(name, password) {
   writeLocal('user', {name, password});
@@ -28,18 +20,19 @@ function login(name, password) {
 }
 
 async function load() {
-  const response = await request('api/').catch(error => {
-    if (!(error instanceof TypeError) && ![404, 405].includes(error.status)) throw error;
+  const res = await fetch('api/', {headers: authHeader()}).catch(err => {
+    if (!(err instanceof TypeError)) throw err;
   });
-  const account = response && !response.headers.get('content-type')?.includes('text/html')
-    ? await response.json() : null;
+  if (res && !res.ok && ![404, 405].includes(res.status)) throw res;
+  const account = res && !res.headers.get('content-type')?.includes('text/html') ? await res.json() : null;
   backend = !account ? 'rss2json' : account.device ? 'device' : 'server';
   const {feeds = [], read = {}, settings} = backend === 'server' ? account : readLocal('zenreader') || {};
   return {feeds, read, settings: {...defaults, ...settings}};
 }
 
 const save = async patch => backend === 'server'
-  ? request('api/', patch) : writeLocal('zenreader', {...readLocal('zenreader'), ...patch});
+  ? fetch('api/', {method: 'PATCH', headers: authHeader(), body: JSON.stringify(patch)})
+  : writeLocal('zenreader', {...readLocal('zenreader'), ...patch});
 
 function text(html) {
   const box = document.createElement('template');
@@ -53,9 +46,10 @@ const prepare = ({title, content, image, ...item}) => ({
 });
 
 async function fetchFeed(url) {
-  const base = backend === 'rss2json' ? 'https://api.rss2json.com/v1/api.json?rss_url=' : 'feed/';
-  const response = await request(base + encodeURIComponent(url));
-  const data = await response.json();
+  const base = backend === 'rss2json' ? 'https://rss2json.com' : 'feed/';
+  const res = await fetch(base + encodeURIComponent(url), {signal: AbortSignal.timeout(30000)});
+  if (!res.ok) throw res;
+  const data = await res.json();
   if (Array.isArray(data)) return data;
   const {default: parse, feedXML} = await import('./rss2json.js');
   return parse(data.xml ? feedXML(data.xml) : data, url);
@@ -63,7 +57,7 @@ async function fetchFeed(url) {
 
 function notify(title, items, previous) {
   const fresh = items.filter(item => previous && !previous.has(String(item.id)));
-  if (fresh.length && document.hidden && window.Notification?.permission == 'granted')
+  if (fresh.length && document.hidden && window.Notification?.permission === 'granted')
     new Notification(`${title} · ${fresh.length} new`, {body: fresh.map(item => item.title).join('\n')});
 }
 
