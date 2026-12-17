@@ -6,10 +6,8 @@ import App from './app.jsx';
 const state = {selected: {}, feeds: [], articles: {}, read: {}, failed: {}, settings: api.defaults};
 const set = (obj, save) => {
   Object.assign(state, obj);
-  if (obj.feeds)
-    obj.feeds.forEach(actions.fetch);
-  if (save)
-    api.save(obj).catch(error => set({error}));
+  obj.feeds?.forEach(actions.fetch);
+  if (save) api.save(obj).catch(error => set({error}));
   render(<App {...state} {...actions} />, document.body);
 };
 

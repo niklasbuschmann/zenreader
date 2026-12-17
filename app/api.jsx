@@ -7,11 +7,11 @@ const readLocal = key => JSON.parse(localStorage.getItem(key) || 'null');
 const writeLocal = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 const user = readLocal('user') || {name: 'user', password: ''};
 let backend = 'server';
-let lastArticles = {};
+const lastArticles = Object.create(null);
 
 async function request(url, body) {
   const response = await fetch(url, backend === 'server' ? {
-    method: body === undefined ? 'GET' : 'PUT',
+    method: body === undefined ? 'GET' : 'PATCH',
     headers: {
       Authorization: 'Basic ' + new TextEncoder().encode(user.name + ':' + user.password).toBase64(),
       'Content-Type': 'application/json'
@@ -34,17 +34,12 @@ async function load() {
   const account = response && !response.headers.get('content-type')?.includes('text/html')
     ? await response.json() : null;
   backend = !account ? 'rss2json' : account.device ? 'device' : 'server';
-  const get = key => backend === 'server' ? account[key] : readLocal('rss2json.' + key);
-  const articles = get('articles') || {};
-  lastArticles = {...articles};
-  return {
-    feeds: get('feeds') || [], read: get('read') || {}, articles,
-    settings: {...defaults, ...get('settings')}
-  };
+  const {feeds = [], read = {}, settings} = backend === 'server' ? account : readLocal('zenreader') || {};
+  return {feeds, read, settings: {...defaults, ...settings}};
 }
 
-const save = async obj => Promise.all(Object.entries(obj).map(([key, value]) => backend === 'server'
-  ? request('api/' + key + '/', value) : writeLocal('rss2json.' + key, value)));
+const save = async patch => backend === 'server'
+  ? request('api/', patch) : writeLocal('zenreader', {...readLocal('zenreader'), ...patch});
 
 function text(html) {
   const box = document.createElement('template');

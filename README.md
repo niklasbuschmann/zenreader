@@ -25,6 +25,8 @@ To edit the frontend, run `npm run build` or `npm run watch`.
 
 ## Accounts and storage
 
+Account settings, subscriptions and read marks are saved with one `PATCH /api/`. Old browser-local state is not migrated; use OPML to move subscriptions.
+
 List one entry per username in `users.json`. The default local account looks like this.
 
 ```json
@@ -35,6 +37,6 @@ List one entry per username in `users.json`. The default local account looks lik
 
 Keep the same usernames to retain access to existing SQLite data. To change a password, edit the existing entry and restart the server. After a successful sign-in, Zenreader remembers the username and password in this browser’s local storage.
 
-Hono protects `/api/` with HTTP Basic Auth. The reader and `/feed/` are public. For remote use, replace the empty password, use HTTPS and restrict access to the feed proxy.
+Hono protects `/api/` with HTTP Basic Auth. It also protects `/feed/`; the reader shell is public. It binds to 127.0.0.1 by default; set `HOST` to change this. For remote use, replace the empty password and use HTTPS.
 
 Zenreader uses the built-in `node:sqlite` module. The database defaults to `zenreader.db` in the working directory. Set `ZENREADER_DB` to an absolute path outside `public/` to keep data in a separate directory.
