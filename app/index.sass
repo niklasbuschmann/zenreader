@@ -3,7 +3,7 @@
 @function ink($opacity: 1)
   @return light-dark(rgba(#202124, $opacity), rgba(#f3f2ef, $opacity))
 
-@function accent($amount, $base: ink())
+@function accent($amount: 1, $base: ink())
   @return color-mix(in srgb, var(--accent) $amount, $base)
 
 $sans: 'PT Sans', system-ui, sans-serif
@@ -70,7 +70,7 @@ button, input
   box-sizing: border-box
 
 a, button, input, label, .row
-  transition: .2s ease background-color, border-color, color, box-shadow, opacity
+  transition: .2s ease
 
 a
   color: accent(75%)
@@ -309,6 +309,7 @@ section
   width: 100%
   padding: 1.19rem 1.42rem 1.24rem
   border-bottom: $divider
+  border-radius: 0px
   &:hover, &.selected
     background-color: ink(.08)
   .compact &
