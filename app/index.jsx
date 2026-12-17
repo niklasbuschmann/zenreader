@@ -30,4 +30,4 @@ const actions = {
 };
 
 api.load().then(result => set(result)).catch(error => set({error}));
-setInterval(() => state.feeds.forEach(actions.fetch), 60000 * state.settings.frequency);
+setInterval(() => state.feeds.forEach(actions.fetch), 5 * 60_000);

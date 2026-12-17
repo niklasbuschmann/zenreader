@@ -1,19 +1,19 @@
 const accents = ['orange', 'rose', 'violet', 'blue', 'teal', 'green', 'slate'];
 const defaults = {
-  load: 100, frequency: 5, notify: false, invert: false, dark: false, accent: 'orange', showread: true, size: 16, sans: false, compact: false
+  load: 100, notify: false, invert: false, dark: false, accent: 'orange', showread: true, size: 16, sans: false, compact: false
 };
 
 const readLocal = key => JSON.parse(localStorage.getItem(key) || 'null');
 const writeLocal = (key, value) => localStorage.setItem(key, JSON.stringify(value));
-const user = readLocal('user') || {name: 'user', password: ''};
+const user = readLocal('user');
 let backend = 'server';
-const lastArticles = Object.create(null);
+let lastArticles = {};
 
 async function request(url, body) {
   const response = await fetch(url, backend === 'server' ? {
     method: body === undefined ? 'GET' : 'PATCH',
     headers: {
-      Authorization: 'Basic ' + new TextEncoder().encode(user.name + ':' + user.password).toBase64(),
+      Authorization: 'Basic ' + new TextEncoder().encode((user?.name ?? 'user') + ':' + (user?.password ?? '')).toBase64(),
       'Content-Type': 'application/json'
     },
     body: JSON.stringify(body)
@@ -23,7 +23,7 @@ async function request(url, body) {
 }
 
 function login(name, password) {
-  writeLocal('user', {name, password, credentials: true});
+  writeLocal('user', {name, password});
   location.reload();
 }
 

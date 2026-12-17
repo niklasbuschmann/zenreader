@@ -73,8 +73,8 @@ const Login = ({error}) => <form class="login" onSubmit={event => {
   const {user, password} = event.currentTarget.elements;
   api.login(user.value, password.value);
 }}>
-  {api.user.credentials && <div class="notice"><span><b>Status: </b>{`${error.status} ${error.statusText}`}</span></div>}
-  <input name="user" autocomplete="username" aria-label="Username" placeholder="Username" autofocus required defaultValue={api.user.name || ''} />
+  {api.user && <div class="notice"><span><b>Status: </b>{`${error.status} ${error.statusText}`}</span></div>}
+  <input name="user" autocomplete="username" aria-label="Username" placeholder="Username" autofocus required defaultValue={api.user?.name ?? 'user'} />
   <input name="password" type="password" aria-label="Password" placeholder="Password" autocomplete="current-password" />
   <button class="primary" type="submit">Sign in</button>
 </form>;

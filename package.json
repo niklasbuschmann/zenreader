@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "vite build",
-    "watch": "vite build --watch",
+    "dev": "node server.js --dev",
     "start": "node server.js"
   },
   "repository": {

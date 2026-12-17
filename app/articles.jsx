@@ -32,7 +32,7 @@ const Article = ({item, settings: {size, sans}, isread, mark, change, back, step
       <h1><a href={item.link}>{item.title}</a></h1>
       <div class="meta"><span>{item.author || ''}</span> · <Time date={item.date}/></div>
       <hr />
-      <div class="prose" dangerouslySetInnerHTML={{__html: item.content}}/>
+      <div dangerouslySetInnerHTML={{__html: item.content}}/>
     </article>}
   </main>;
 };
@@ -94,7 +94,7 @@ export default ({feeds, articles, selected, read, failed, edit, ...props}) => {
       <div class="list">
         {errors.length ? <span><b style="color: red">Error</b>: could not load <b>{errors.length === 1 ? errors[0].title : errors.length + ' feeds'}</b></span> : ''}
         {items.map(item =>
-           <button key={item.key} class={`story ${read[item.id] ? 'seen' : 'unread'} ${item == active ? 'selected' : ''}`} onClick={() => click(item)}>
+           <button key={item.key} class={`story ${read[item.id] ? 'seen' : ''} ${item == active ? 'selected' : ''}`} onClick={() => click(item)}>
              <Preview item={item} />
            </button>
         )}

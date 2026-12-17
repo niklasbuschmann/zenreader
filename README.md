@@ -21,7 +21,7 @@ Supports `deno` and `bun`:
 
 Open [localhost:8080](http://localhost:8080). Zenreader tries your saved credentials or the default local account (`user` with an empty password). If the server rejects them, Zenreader opens its sign-in form.
 
-To edit the frontend, run `npm run build` or `npm run watch`.
+For development, `npm run dev` starts the server and rebuilds the frontend on changes. Use `npm run build` for a one-off build.
 
 ## Accounts and storage
 
