@@ -31,6 +31,7 @@ const Article = ({item, settings: {size, sans}, isread, mark, change, back, step
     {item.id && <article key={item.key} tabindex="0" class={`reader ${sans ? 'sans' : 'serif'}`} style={{fontSize: size / 16 + 'rem'}}>
       <h1><a href={item.link}>{item.title}</a></h1>
       <div class="meta"><span>{item.author || ''}</span> · <Time date={item.date}/></div>
+      <hr />
       <div class="prose" dangerouslySetInnerHTML={{__html: item.content}}/>
     </article>}
   </main>;

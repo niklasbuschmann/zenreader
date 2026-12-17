@@ -12,7 +12,6 @@ $sans: 'PT Sans', system-ui, sans-serif
 $serif: Georgia, serif
 $background: light-dark(#fff, #1d1e20)
 $panel: light-dark(#f7f7f5, #17181a)
-$primary: accent(65%)
 $cancel: light-dark(#126add, #67abff)
 $danger: light-dark(#d92121, #fe756f)
 $danger-tint: color-mix(in srgb, $danger 10%, transparent)
@@ -69,29 +68,24 @@ body > div
   display: flex
   color: ink()
   background: $background
-  height: 100vh
   height: 100dvh
   overflow: hidden
 
-a, button, input
+button, input
   all: unset
   box-sizing: border-box
 
 a, button, input, label, .row
   transition: .2s ease background-color, border-color, color, box-shadow, opacity
 
-input::placeholder
-  color: ink(.7)
-
 a
-  cursor: pointer
   color: accent(75%)
-  text-underline-offset: .15em
+  text-decoration: none
   &:hover
     text-decoration: underline
 
-h1, h2, h3, h4, h5, h6
-  line-height: 1.25
+a, button
+  cursor: pointer
 
 hr
   border: none
@@ -110,10 +104,6 @@ blockquote
   padding: 1px 1.5em
   p
     margin: .75em 0
-
-
-code, pre
-  font-family: ui-monospace, Consolas, monospace
 
 pre
   font-size: .85em
@@ -156,26 +146,23 @@ thead, tr:hover
 // Controls
 
 button
-  cursor: pointer
-  border-radius: .45rem
+  border-radius: 5px
   &:hover:where(:enabled)
     background-color: ink(.11)
   &:disabled
     opacity: .5
-    cursor: not-allowed
+    cursor: initial
 
 .icon, .badge
   +size(1.2rem)
-  flex: none
 
 .tool, .badge
-  display: inline-flex
+  display: flex
   align-items: center
   justify-content: center
 
 .tool
   +size(2.25rem)
-  flex: none
   color: ink(.7)
 
 .badge
@@ -189,8 +176,6 @@ button
 
 dialog button, .primary
   padding: .5rem 1rem
-  font-weight: 500
-  text-align: center
   color: $background
   background: $cancel
   &:hover
@@ -214,18 +199,15 @@ aside, section
   box-sizing: border-box
   border-right: $border
 
-main, .space
+main, nav, .space, .list, .reader
   flex: 1
 
 nav, .list, .reader
-  flex: 1
-  min-height: 0
   overflow: hidden auto
   overscroll-behavior: contain
 
 .search-bar, .bar
   +row
-  flex: none
   height: 4.2rem
   border-bottom: $divider
 
@@ -242,17 +224,12 @@ aside
     color-scheme: dark
   footer
     +row
-    padding: .8rem 1rem .8rem .85rem
+    padding: .8rem 1rem
     justify-content: space-between
     border-top: $divider
-    .tool
-      +size(auto)
-      padding: .6rem .65rem
-      color: ink(.93)
 
 .search-bar
   padding: 0 1.06rem
-  gap: .55rem
 
 .search
   +row(.52rem)
@@ -261,7 +238,7 @@ aside
   padding: 0 .65rem
   color: ink(.63)
   border: $border
-  border-radius: .55rem
+  border-radius: 8px
   background: $background
   transition: none
   &:focus-within
@@ -278,7 +255,7 @@ nav
   h3
     +row
     justify-content: space-between
-    margin: 1.65rem 0 .55rem .72rem
+    margin: 1.65rem 0 .5rem .72rem
     height: 1.3rem
     font-size: .75rem
     color: ink(.63)
@@ -291,7 +268,7 @@ nav
     .icon
       width: 1rem
     &:hover .icon
-      color: $primary
+      color: accent(65%)
 
 .row
   position: relative
@@ -300,15 +277,14 @@ nav
   font-weight: bold
   > button:first-child
     +row(.75rem)
-    +size(100%, 2.6rem)
+    width: 100%
     padding: .62rem .72rem
-    text-align: left
   .count
     margin-left: auto
     color: ink(.6)
     font-size: .815rem
   &.active
-    color: $primary
+    color: accent(65%)
     background: accent(18%, transparent)
   &:hover
     background: accent(26%, transparent)
@@ -318,17 +294,9 @@ nav
     position: absolute
     inset: 0 0 auto auto
     height: 100%
-  .count
-    flex: none
-    min-width: 1rem
-    text-align: right
-    @media (hover: none)
-      margin-right: 2rem
   @media (hover: hover)
-    &:not(:hover, :focus-within) .tool
-      opacity: 0
-    &:is(:hover, :focus-within) .count
-      visibility: hidden
+    &:not(:hover, :focus-within) .tool, &:is(:hover, :focus-within) .count
+      display: none
 
 // Article list
 
@@ -342,18 +310,11 @@ section
       margin: 0 auto 0 0
     .icon
       +size(1.25rem)
-    [aria-pressed]
-      color: color-mix(in srgb, ink() 70%, $background)
-      outline-color: currentColor
 
 .story
-  display: block
   width: 100%
-  text-align: left
   padding: 1.19rem 1.42rem 1.24rem
-  border-radius: 0
   border-bottom: $divider
-  background-clip: padding-box
   &:hover, &.selected
     background-color: ink(.08)
   .compact &
@@ -362,7 +323,7 @@ section
 .origin
   +row(.45rem)
   font-size: .81rem
-  font-weight: 700
+  font-weight: bold
   color: ink(.7)
   .badge
     +size(1em)
@@ -371,7 +332,7 @@ section
   time
     margin-left: auto
     color: ink(.63)
-    font-weight: 400
+    font-weight: normal
   .icon
     +size(.9rem)
     color: accent(75%)
@@ -384,15 +345,11 @@ section
 
 .summary
   display: flex
-  align-items: flex-start
-  margin-top: .6rem
+  margin-top: .5rem
   gap: .6rem
-  > div
-    +grow
   strong, span
     display: block
     max-height: 2lh
-    line-clamp: 2
     overflow: hidden
   strong
     font-size: 1.045rem
@@ -414,17 +371,17 @@ main > header
   .tool
     color: ink(.93)
 
-.type
-  font: 1.24rem $serif
-
-.reader
-  padding: .75em $reader-padding 2rem
-
 article h1
   font: 500 1.6em/1.08 $serif
   letter-spacing: -.02em
   a
     color: inherit
+
+.type
+  font: 1.24rem $serif
+
+.reader
+  padding: .75em $reader-padding 2rem
 
 .meta
   +row
@@ -456,7 +413,7 @@ dialog
     +row(.75rem)
     justify-content: flex-end
     margin-top: 2rem
-    button:has(.icon)
+    button
       +row(.5rem)
 
 [popover]
@@ -538,10 +495,8 @@ dialog form input, .setting input[type=number]
     +row
     max-width: 100%
   input
-    forced-color-adjust: none
     cursor: pointer
     width: 2.25rem
-    min-width: 0
     aspect-ratio: 1
     padding: .36rem
     border-radius: 50%
@@ -550,9 +505,6 @@ dialog form input, .setting input[type=number]
       box-shadow: inset 0 0 0 2px ink(.15)
     &:checked
       box-shadow: inset 0 0 0 2px
-    &:focus-visible
-      outline: 2px solid ink()
-      outline-offset: 1px
 
 .import, [role=switch]
   font-size: .925rem
