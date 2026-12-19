@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+import {hash} from 'node:crypto';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import FeedParser from 'feedparser';
@@ -16,7 +16,7 @@ async function collect(items) {
       title: xss(title || '', {...sanitize, whiteList: {}}),
       link,
       date: date?.getTime() ?? null,
-      id: createHash('sha256').update(link).digest('base64').slice(0, 6),
+      id: hash('sha256', link, 'base64').slice(0, 6),
       content: xss(description || summary || '', sanitize)
     });
   }
